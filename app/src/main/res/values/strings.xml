@@ -58,6 +58,8 @@
     <string name="session_set_of">Set %1$d of %2$d</string>
     <string name="session_extra_set">Extra set %1$d</string>
     <string name="session_set_done">Set done</string>
+    <string name="session_set_n_done">Set %1$d done</string>
+    <string name="session_load_unknown">Set load</string>
     <string name="session_last_time">Last time · %1$s</string>
     <string name="session_first_time">First time on this exercise</string>
     <string name="session_up_next">Up next</string>

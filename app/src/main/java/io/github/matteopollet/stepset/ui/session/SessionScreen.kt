@@ -78,7 +78,6 @@ import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.addExercise
 import io.github.matteopollet.stepset.domain.addSet
 import io.github.matteopollet.stepset.domain.adjustRest
-import io.github.matteopollet.stepset.domain.completeSet
 import io.github.matteopollet.stepset.domain.deleteSet
 import io.github.matteopollet.stepset.domain.doNext
 import io.github.matteopollet.stepset.domain.editSet
@@ -143,11 +142,13 @@ fun SessionScreen(
         scope.launch { onFinished(viewModel.finish()) }
     }
 
-    fun openNumpad(field: NumpadField, target: NumpadTarget = NumpadTarget.Draft) {
+    fun openNumpad(field: NumpadField, target: NumpadTarget = NumpadTarget.Draft, completeOnConfirm: Boolean = false) {
         val run = state.current ?: return
         val previous = run.logged.lastOrNull()
         numpad = when (target) {
-            NumpadTarget.Draft -> run.nextDraft.let { NumpadRequest(target, field, it.reps, it.loadKg, previous?.reps, previous?.loadKg) }
+            NumpadTarget.Draft -> run.nextDraft.let {
+                NumpadRequest(target, field, it.reps, it.loadKg, previous?.reps, previous?.loadKg, completeOnConfirm)
+            }
             is NumpadTarget.Logged -> {
                 val set = state.exercise(target.exerciseId)?.logged?.firstOrNull { it.id == target.setId } ?: return
                 NumpadRequest(target, field, set.reps, set.loadKg, null, null)
@@ -242,7 +243,7 @@ fun SessionScreen(
                     set = set,
                     unit = unit,
                     onReps = { reps -> viewModel.update { editSet(run.id, set.id, reps = reps) } },
-                    onEdit = { openNumpad(NumpadField.Reps, NumpadTarget.Logged(run.id, set.id)) },
+                    onEdit = { openNumpad(NumpadField.Load, NumpadTarget.Logged(run.id, set.id)) },
                     onUndo = {
                         viewModel.update { deleteSet(run.id, set.id) }
                         scope.launch {
@@ -263,17 +264,25 @@ fun SessionScreen(
                     Text(stringResource(R.string.session_finish), style = MaterialTheme.typography.titleLarge)
                 }
             } else {
+                // During rest the label names the set it will log, so the tap is never ambiguous.
+                val setNumber = current.logged.size + 1
                 Button(
                     onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        viewModel.update { completeSet(System.currentTimeMillis()) }
+                        when {
+                            // An AMRAP set has no count to propose yet: ask for it, then log.
+                            current.needsReps -> openNumpad(NumpadField.Reps, completeOnConfirm = true)
+                            viewModel.completeSet() -> haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        }
                     },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth().height(96.dp),
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.session_set_done), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        if (resting) stringResource(R.string.session_set_n_done, setNumber) else stringResource(R.string.session_set_done),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                 }
             }
         }
@@ -336,8 +345,13 @@ fun SessionScreen(
             onDismiss = { numpad = null },
             onConfirm = { reps, load, applyToRemaining ->
                 when (val target = request.target) {
-                    NumpadTarget.Draft -> viewModel.update {
-                        updateDraft(reps = reps, loadKg = load, clearLoad = load == null, applyLoadToRemaining = applyToRemaining)
+                    NumpadTarget.Draft -> {
+                        viewModel.update {
+                            updateDraft(reps = reps, loadKg = load, clearLoad = load == null, applyLoadToRemaining = applyToRemaining)
+                        }
+                        if (request.completeOnConfirm && reps > 0 && viewModel.completeSet()) {
+                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        }
                     }
                     is NumpadTarget.Logged -> viewModel.update {
                         editSet(target.exerciseId, target.setId, reps = reps, loadKg = load)

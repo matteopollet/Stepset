@@ -96,8 +96,11 @@ class WorkoutTransitionsTest {
     fun `rep ranges propose the top of the range and AMRAP the previous count`() {
         var state = start().selectExercise(incline)
         assertEquals(10, state.current!!.nextDraft.reps)
-        state = state.selectExercise(dips).updateDraft(reps = 15).completeSet(1)
+        state = state.selectExercise(dips)
+        assertTrue(state.current!!.needsReps)
+        state = state.updateDraft(reps = 15).completeSet(1)
         assertEquals(15, state.exercise(dips)!!.nextDraft.reps)
+        assertFalse(state.exercise(dips)!!.needsReps)
     }
 
     @Test
@@ -108,6 +111,8 @@ class WorkoutTransitionsTest {
         assertEquals("Bench press", run.replacedName)
         assertEquals(4, run.targetSets)
         assertNull(run.nextDraft.loadKg)
+        assertTrue(run.needsLoad)
+        assertFalse(state.updateDraft(loadKg = 50.0).exercise(bench)!!.needsLoad)
     }
 
     @Test

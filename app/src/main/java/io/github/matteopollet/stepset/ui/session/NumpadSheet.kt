@@ -59,6 +59,8 @@ data class NumpadRequest(
     val loadKg: Double?,
     val previousReps: Int?,
     val previousLoadKg: Double?,
+    /** Log the set as soon as the values are confirmed (used when reps must be entered first). */
+    val completeOnConfirm: Boolean = false,
 )
 
 /**

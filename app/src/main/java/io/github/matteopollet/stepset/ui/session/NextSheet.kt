@@ -104,7 +104,6 @@ fun NextSheet(
                     val isUpNext = run.id == state.upNext?.id
                     // Tapping the row queues the exercise next; the overline confirms it instantly.
                     ListItem(
-                        selected = isUpNext,
                         onClick = { onDoNext(run.id) },
                         overlineContent = if (isUpNext) {
                             { Text(stringResource(R.string.session_up_next)) }

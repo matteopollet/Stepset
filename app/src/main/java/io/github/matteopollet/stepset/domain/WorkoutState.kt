@@ -51,6 +51,15 @@ data class ExerciseRun(
 ) {
     val remainingSets: Int get() = (targetSets - logged.size).coerceAtLeast(0)
 
+    /**
+     * True when the load is unknown rather than bodyweight: a swapped exercise whose
+     * load the user has not entered yet.
+     */
+    val needsLoad: Boolean get() = replacedName != null && nextDraft.loadKg == null && logged.none { it.loadKg != null }
+
+    /** True when the rep count can only come from the user (AMRAP with no earlier set to copy). */
+    val needsReps: Boolean get() = nextDraft.reps == 0 && nextPlan.reps?.amrap == true
+
     /** Plan for the next set; extra sets beyond the plan repeat the last planned set. */
     val nextPlan: SetPlan get() = planned.getOrNull(logged.size) ?: planned.lastOrNull() ?: SetPlan()
 

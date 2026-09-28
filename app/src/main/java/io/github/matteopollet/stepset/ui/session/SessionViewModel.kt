@@ -8,6 +8,7 @@ import io.github.matteopollet.stepset.data.Settings
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.completeSet
 import io.github.matteopollet.stepset.session.ActiveWorkoutController
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,9 +46,26 @@ class SessionViewModel(
     ) { workout, loaded, prefs, last -> SessionUi(workout, loaded, prefs, last) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUi(null, false, Settings(), null))
 
+    private var lastCompletedAtMs = 0L
+
     fun update(transition: WorkoutState.() -> WorkoutState) = controller.update(transition)
+
+    /**
+     * Logs the next set, ignoring a second tap within [DOUBLE_TAP_GUARD_MS] so a bounce
+     * or a sweaty double tap never records a set that was not lifted. Returns true if logged.
+     */
+    fun completeSet(nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (nowMs - lastCompletedAtMs < DOUBLE_TAP_GUARD_MS) return false
+        lastCompletedAtMs = nowMs
+        controller.update { completeSet(nowMs) }
+        return true
+    }
 
     suspend fun finish(): Long? = controller.finish()
 
     suspend fun discard() = controller.discard()
+
+    private companion object {
+        const val DOUBLE_TAP_GUARD_MS = 1_500L
+    }
 }

@@ -143,7 +143,8 @@ private fun TargetView(
                 modifier = Modifier.weight(1.35f),
             ) {
                 if (draft.loadKg == null) {
-                    StageNumber(stringResource(R.string.bodyweight_short), Modifier.weight(1f, fill = false))
+                    val label = if (run.needsLoad) R.string.session_load_unknown else R.string.bodyweight_short
+                    StageNumber(stringResource(label), Modifier.weight(1f, fill = false))
                 } else {
                     StageNumber(formatLoad(draft.loadKg, unit), Modifier.weight(1f, fill = false))
                     Text(
@@ -159,7 +160,7 @@ private fun TargetView(
                 description = stringResource(R.string.session_edit_target),
                 modifier = Modifier.weight(1f),
             ) {
-                StageNumber(draft.reps.toString())
+                StageNumber(if (run.needsReps) stringResource(R.string.amrap) else draft.reps.toString())
             }
         }
         val caption = buildList {
@@ -306,17 +307,24 @@ private fun RestInstrument(
             CompositionLocalProvider(LocalContentColor provides animatedOnBlob) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    // 0.62 keeps the numerals inside the inner radius of the burst's valleys.
                     modifier = Modifier
-                        .width(side * 0.74f)
+                        .width(side * 0.62f)
                         .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 ) {
-                    Text(phaseLabel, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        phaseLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
+                    )
                     Text(
                         clock,
                         style = Numerals.Timer.copy(fontFamily = numeralFamily(weight), textAlign = TextAlign.Center),
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 40.sp, maxFontSize = Numerals.Timer.fontSize),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = Numerals.Timer.fontSize),
                     )
                 }
             }
@@ -328,7 +336,12 @@ private fun RestInstrument(
         }
         val draft = run.nextDraft
         TextButton(onClick = onEditNext, modifier = Modifier.padding(top = 4.dp)) {
-            val label = "${run.name} · ${if (draft.loadKg == null) "" else loadWithUnit(draft.loadKg, unit) + " × "}${draft.reps}"
+            val load = when {
+                draft.loadKg != null -> loadWithUnit(draft.loadKg, unit) + " × "
+                run.needsLoad -> stringResource(R.string.session_load_unknown) + " × "
+                else -> ""
+            }
+            val label = "${run.name} · $load${if (run.needsReps) stringResource(R.string.amrap) else draft.reps}"
             Text(
                 stringResource(R.string.session_next_label, label),
                 style = MaterialTheme.typography.titleSmall,

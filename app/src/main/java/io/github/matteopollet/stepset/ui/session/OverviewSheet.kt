@@ -32,6 +32,7 @@ import io.github.matteopollet.stepset.domain.ExerciseStatus
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.ui.common.formatLoad
+import io.github.matteopollet.stepset.ui.common.repsLabel
 import io.github.matteopollet.stepset.ui.theme.Numerals
 
 /**
@@ -92,9 +93,11 @@ private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, 
                     val plan = run.planned.getOrNull(index) ?: run.planned.lastOrNull()
                     val isNext = isCurrent && index == run.logged.size
                     val text = when {
-                        logged != null -> cellText(logged.loadKg, logged.reps, unit)
-                        index == run.logged.size -> run.nextDraft.let { cellText(it.loadKg, it.reps, unit) }
-                        plan != null -> cellText(plan.loadKg, plan.reps?.max, unit)
+                        logged != null -> cellText(logged.loadKg, logged.reps.toString(), unit)
+                        index == run.logged.size -> run.nextDraft.let {
+                            cellText(it.loadKg, if (run.needsReps) repsLabel(run.nextPlan.reps) else it.reps.toString(), unit)
+                        }
+                        plan != null -> cellText(plan.loadKg, repsLabel(plan.reps), unit)
                         else -> "–"
                     }
                     SetCell(text, done = logged != null, next = isNext)
@@ -104,10 +107,8 @@ private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, 
     }
 }
 
-private fun cellText(loadKg: Double?, reps: Int?, unit: WeightUnit): String {
-    val r = reps?.toString() ?: "–"
-    return if (loadKg == null) r else "${formatLoad(loadKg, unit)}×$r"
-}
+private fun cellText(loadKg: Double?, reps: String, unit: WeightUnit): String =
+    if (loadKg == null) reps else "${formatLoad(loadKg, unit)}×$reps"
 
 @Composable
 private fun SetCell(text: String, done: Boolean, next: Boolean) {
