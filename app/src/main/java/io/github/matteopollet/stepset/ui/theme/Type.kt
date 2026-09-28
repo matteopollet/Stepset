@@ -43,7 +43,7 @@ fun numeralFamily(weight: Int): FontFamily {
 object Numerals {
     private val tabular = TextStyle(fontFeatureSettings = "tnum", letterSpacing = (-0.02).em)
 
-    val Stage = tabular.copy(fontFamily = numeralFamily(600), fontSize = 88.sp, lineHeight = 92.sp)
+    val Stage = tabular.copy(fontFamily = numeralFamily(600), fontSize = 104.sp, lineHeight = 108.sp)
     val Timer = tabular.copy(fontSize = 120.sp, lineHeight = 124.sp)
     val Chip = tabular.copy(fontFamily = numeralFamily(600), fontSize = 22.sp, lineHeight = 28.sp)
     val Row = tabular.copy(fontFamily = numeralFamily(500), fontSize = 16.sp, lineHeight = 24.sp)

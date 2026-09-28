@@ -1,4 +1,176 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Stepset</string>
+
+    <!-- Navigation -->
+    <string name="nav_programs">Programs</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More options</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_done">Done</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_edit">Edit</string>
+
+    <!-- Units and values -->
+    <string name="unit_kg">kg</string>
+    <string name="unit_lb">lb</string>
+    <string name="bodyweight_short">BW</string>
+    <string name="bodyweight">Bodyweight</string>
+    <string name="reps_short">reps</string>
+    <string name="rir_value">RIR %1$d</string>
+    <string name="rpe_value">RPE %1$s</string>
+    <string name="amrap">AMRAP</string>
+    <string name="set_type_warmup">Warm-up</string>
+    <string name="set_type_drop">Drop set</string>
+    <string name="set_type_failure">To failure</string>
+    <plurals name="sessions_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="exercises_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="sets_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+
+    <!-- Programs -->
+    <string name="programs_empty_title">Bring your program</string>
+    <string name="programs_empty_body">Paste a program from ChatGPT, Claude, Gemini or your coach, check it, and start training a minute later.</string>
+    <string name="action_import">Import a program</string>
+    <string name="action_try_example">Try the example program</string>
+    <string name="action_start">Start</string>
+    <string name="action_export">Export JSON</string>
+    <string name="action_delete_program">Delete program</string>
+    <string name="delete_program_title">Delete %1$s?</string>
+    <string name="delete_program_body">Workouts you already did stay in your history.</string>
+    <string name="workout_in_progress">%1$s in progress</string>
+    <string name="action_resume">Resume</string>
+    <string name="finish_current_first">Finish or discard the workout in progress first.</string>
+    <string name="export_title">Export %1$s</string>
+    <string name="export_saved">Program exported</string>
+
+    <!-- Session -->
+    <string name="session_set_of">Set %1$d of %2$d</string>
+    <string name="session_extra_set">Extra set %1$d</string>
+    <string name="session_set_done">Set done</string>
+    <string name="session_last_time">Last time · %1$s</string>
+    <string name="session_first_time">First time on this exercise</string>
+    <string name="session_up_next">Up next</string>
+    <string name="session_up_next_none">Nothing left after this</string>
+    <string name="session_replaces">Replaces %1$s</string>
+    <string name="session_all_done_title">Every exercise is done</string>
+    <string name="session_all_done_body">Add a set or an exercise from “What\'s next”, or finish to save the workout.</string>
+    <string name="session_finish">Finish workout</string>
+    <string name="session_discard">Discard workout</string>
+    <string name="session_discard_title">Discard this workout?</string>
+    <string name="session_discard_body">Sets logged in this workout will be lost.</string>
+    <string name="session_overview">Workout overview</string>
+    <string name="session_next_label">Next · %1$s</string>
+    <string name="session_edit_target">Change load or reps</string>
+    <string name="rest_resting">Rest</string>
+    <string name="rest_almost">Get ready</string>
+    <string name="rest_over">Rest over</string>
+    <string name="rest_skip">Skip</string>
+    <string name="rest_plus">+30 s</string>
+    <string name="rest_minus">−15 s</string>
+    <string name="logged_set">Set %1$d logged</string>
+    <string name="logged_reps_hint">Did fewer or more? Tap the reps you did.</string>
+    <string name="logged_set_deleted">Set removed</string>
+
+    <!-- What's next sheet -->
+    <string name="next_title">What\'s next</string>
+    <string name="next_add_set">Add a set</string>
+    <string name="next_finish_exercise">Finish this exercise now</string>
+    <string name="next_skip_exercise">Skip this exercise</string>
+    <string name="next_swap">Swap exercise</string>
+    <string name="next_add_exercise">Add an exercise</string>
+    <string name="next_remaining">Remaining</string>
+    <string name="next_done">Done</string>
+    <string name="next_do_now">Now</string>
+    <string name="next_do_next">Next</string>
+    <string name="next_reopen">Reopen</string>
+    <string name="next_skipped">Skipped</string>
+
+    <!-- Exercise dialogs -->
+    <string name="swap_title">Swap %1$s</string>
+    <string name="add_exercise_title">Add an exercise</string>
+    <string name="exercise_name">Exercise name</string>
+    <string name="sets_label">Sets</string>
+    <string name="reps_label">Reps</string>
+    <string name="rest_label">Rest (seconds)</string>
+    <string name="load_label">Load (%1$s)</string>
+
+    <!-- Numpad -->
+    <string name="numpad_load">Load</string>
+    <string name="numpad_reps">Reps</string>
+    <string name="numpad_previous">Previous</string>
+    <string name="numpad_apply_remaining">Apply load to the remaining sets</string>
+    <string name="numpad_backspace">Delete digit</string>
+    <string name="numpad_decrease">Decrease</string>
+    <string name="numpad_increase">Increase</string>
+
+    <!-- Import -->
+    <string name="import_title">Import a program</string>
+    <string name="import_paste_hint">Paste the program your AI or coach gave you</string>
+    <string name="import_paste">Paste</string>
+    <string name="import_open_file">Open a file</string>
+    <string name="import_read">Read program</string>
+    <string name="import_ai_title">Get a program from your AI</string>
+    <string name="import_ai_body">Copy this prompt into ChatGPT, Claude or Gemini, add your program or your goals, then paste the answer here.</string>
+    <string name="import_copy_prompt">Copy the prompt</string>
+    <string name="import_prompt_copied">Prompt copied</string>
+    <string name="import_error_not_json">No program found. Paste the JSON your AI answered with, or copy the prompt above first.</string>
+    <string name="import_error_invalid">This program can\'t be read: %1$s</string>
+    <string name="import_error_version">This program uses format version %1$d. Update Stepset to import it.</string>
+    <string name="import_error_empty">This program has no exercises.</string>
+    <string name="import_error_file">This file can\'t be opened.</string>
+    <string name="review_title">Check your program</string>
+    <string name="review_body">Tap an exercise to fix it. Nothing is saved until you confirm.</string>
+    <string name="review_save">Save program</string>
+    <string name="program_name">Program name</string>
+    <string name="session_name">Session name</string>
+    <string name="edit_exercise">Edit exercise</string>
+    <string name="remove_exercise">Remove exercise</string>
+    <string name="ai_prompt_text">Convert the training program below (or create one from my goals) into JSON using exactly this format. Answer with the JSON only.\n\nRules:\n- "unit" is "kg" or "lb".\n- "sets" is either a number of identical sets, or a list of set objects when sets differ.\n- "reps" is a number, a range like "8-10", or "AMRAP".\n- "rest" is in seconds. "rir" and "rpe" are optional.\n- A set "type" can be "warmup", "drop" or "failure".\n- Keep exercise names short and clear.\n\nExample:\n%1$s\n\nMy program or goals:\n</string>
+
+    <!-- History -->
+    <string name="history_empty_title">No workouts yet</string>
+    <string name="history_empty_body">Finished workouts show up here with their duration, volume and every set.</string>
+    <string name="history_duration">Duration</string>
+    <string name="history_volume">Volume</string>
+    <string name="history_sets">Sets</string>
+    <string name="history_timeline">Timeline</string>
+    <string name="history_timeline_hint">Each block is as long as the time it took; gaps are rest.</string>
+    <string name="history_progress">Progress on %1$s</string>
+    <string name="delete_workout">Delete workout</string>
+    <string name="delete_workout_title">Delete this workout?</string>
+    <string name="delete_workout_body">It will be removed from your history and progression.</string>
+
+    <!-- Settings -->
+    <string name="settings_units">Units</string>
+    <string name="settings_default_rest">Default rest</string>
+    <string name="settings_default_rest_value">%1$s between sets</string>
+    <string name="settings_keep_screen_on">Keep screen on during workouts</string>
+    <string name="settings_keep_screen_on_body">Readable from the bench without touching the phone</string>
+    <string name="settings_vibrate">Vibrate at the end of rest</string>
+    <string name="settings_vibrate_body">A short buzz 10 s before, a longer one when rest is over</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_body">Follows your system; change it in Android settings</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_body">Open source under the MIT license. Your programs and workouts never leave this device.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_workout">Workout in progress</string>
+    <string name="notification_channel_workout_body">Rest timer and current exercise</string>
+    <string name="notification_resting">Rest · then %1$s</string>
+    <string name="notification_rest_over">Rest over · %1$s</string>
+    <string name="notification_lifting">%1$s · set %2$d of %3$d</string>
+    <string name="notification_all_done">Every exercise is done</string>
 </resources>

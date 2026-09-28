@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation -->
+    <string name="nav_programs">Programmes</string>
+    <string name="nav_history">Historique</string>
+    <string name="nav_settings">Réglages</string>
+    <string name="action_back">Retour</string>
+    <string name="action_more">Plus d\'options</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_confirm">Valider</string>
+    <string name="action_done">OK</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_undo">Annuler</string>
+    <string name="action_edit">Modifier</string>
+
+    <!-- Units and values -->
+    <string name="unit_kg">kg</string>
+    <string name="unit_lb">lb</string>
+    <string name="bodyweight_short">PDC</string>
+    <string name="bodyweight">Poids du corps</string>
+    <string name="reps_short">reps</string>
+    <string name="rir_value">RIR %1$d</string>
+    <string name="rpe_value">RPE %1$s</string>
+    <string name="amrap">Max</string>
+    <string name="set_type_warmup">Échauffement</string>
+    <string name="set_type_drop">Dégressive</string>
+    <string name="set_type_failure">Jusqu\'à l\'échec</string>
+    <plurals name="sessions_count">
+        <item quantity="one">%1$d séance</item>
+        <item quantity="many">%1$d séances</item>
+        <item quantity="other">%1$d séances</item>
+    </plurals>
+    <plurals name="exercises_count">
+        <item quantity="one">%1$d exercice</item>
+        <item quantity="many">%1$d exercices</item>
+        <item quantity="other">%1$d exercices</item>
+    </plurals>
+    <plurals name="sets_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+
+    <!-- Programs -->
+    <string name="programs_empty_title">Importe ton programme</string>
+    <string name="programs_empty_body">Colle un programme venu de ChatGPT, Claude, Gemini ou de ton coach, vérifie-le, et commence ta séance une minute plus tard.</string>
+    <string name="action_import">Importer un programme</string>
+    <string name="action_try_example">Essayer le programme d\'exemple</string>
+    <string name="action_start">Démarrer</string>
+    <string name="action_export">Exporter en JSON</string>
+    <string name="action_delete_program">Supprimer le programme</string>
+    <string name="delete_program_title">Supprimer %1$s ?</string>
+    <string name="delete_program_body">Les séances déjà faites restent dans ton historique.</string>
+    <string name="workout_in_progress">%1$s en cours</string>
+    <string name="action_resume">Reprendre</string>
+    <string name="finish_current_first">Termine ou abandonne d\'abord la séance en cours.</string>
+    <string name="export_title">Exporter %1$s</string>
+    <string name="export_saved">Programme exporté</string>
+
+    <!-- Session -->
+    <string name="session_set_of">Série %1$d sur %2$d</string>
+    <string name="session_extra_set">Série en plus %1$d</string>
+    <string name="session_set_done">Série faite</string>
+    <string name="session_last_time">La dernière fois · %1$s</string>
+    <string name="session_first_time">Première fois sur cet exercice</string>
+    <string name="session_up_next">Ensuite</string>
+    <string name="session_up_next_none">Plus rien après celui-ci</string>
+    <string name="session_replaces">Remplace %1$s</string>
+    <string name="session_all_done_title">Tous les exercices sont faits</string>
+    <string name="session_all_done_body">Ajoute une série ou un exercice depuis « La suite », ou termine pour enregistrer la séance.</string>
+    <string name="session_finish">Terminer la séance</string>
+    <string name="session_discard">Abandonner la séance</string>
+    <string name="session_discard_title">Abandonner cette séance ?</string>
+    <string name="session_discard_body">Les séries enregistrées pendant cette séance seront perdues.</string>
+    <string name="session_overview">Vue d\'ensemble</string>
+    <string name="session_next_label">Prochaine · %1$s</string>
+    <string name="session_edit_target">Changer la charge ou les reps</string>
+    <string name="rest_resting">Repos</string>
+    <string name="rest_almost">Prépare-toi</string>
+    <string name="rest_over">Repos terminé</string>
+    <string name="rest_skip">Passer</string>
+    <string name="rest_plus">+30 s</string>
+    <string name="rest_minus">−15 s</string>
+    <string name="logged_set">Série %1$d enregistrée</string>
+    <string name="logged_reps_hint">Moins ou plus ? Touche les reps faites.</string>
+    <string name="logged_set_deleted">Série supprimée</string>
+
+    <!-- What's next sheet -->
+    <string name="next_title">La suite</string>
+    <string name="next_add_set">Ajouter une série</string>
+    <string name="next_finish_exercise">Terminer cet exercice maintenant</string>
+    <string name="next_skip_exercise">Passer cet exercice</string>
+    <string name="next_swap">Remplacer l\'exercice</string>
+    <string name="next_add_exercise">Ajouter un exercice</string>
+    <string name="next_remaining">Restants</string>
+    <string name="next_done">Faits</string>
+    <string name="next_do_now">Maintenant</string>
+    <string name="next_do_next">Ensuite</string>
+    <string name="next_reopen">Reprendre</string>
+    <string name="next_skipped">Passé</string>
+
+    <!-- Exercise dialogs -->
+    <string name="swap_title">Remplacer %1$s</string>
+    <string name="add_exercise_title">Ajouter un exercice</string>
+    <string name="exercise_name">Nom de l\'exercice</string>
+    <string name="sets_label">Séries</string>
+    <string name="reps_label">Reps</string>
+    <string name="rest_label">Repos (secondes)</string>
+    <string name="load_label">Charge (%1$s)</string>
+
+    <!-- Numpad -->
+    <string name="numpad_load">Charge</string>
+    <string name="numpad_reps">Reps</string>
+    <string name="numpad_previous">Précédente</string>
+    <string name="numpad_apply_remaining">Appliquer la charge aux séries suivantes</string>
+    <string name="numpad_backspace">Effacer un chiffre</string>
+    <string name="numpad_decrease">Diminuer</string>
+    <string name="numpad_increase">Augmenter</string>
+
+    <!-- Import -->
+    <string name="import_title">Importer un programme</string>
+    <string name="import_paste_hint">Colle le programme donné par ton IA ou ton coach</string>
+    <string name="import_paste">Coller</string>
+    <string name="import_open_file">Ouvrir un fichier</string>
+    <string name="import_read">Lire le programme</string>
+    <string name="import_ai_title">Obtenir un programme de ton IA</string>
+    <string name="import_ai_body">Copie ce prompt dans ChatGPT, Claude ou Gemini, ajoute ton programme ou tes objectifs, puis colle la réponse ici.</string>
+    <string name="import_copy_prompt">Copier le prompt</string>
+    <string name="import_prompt_copied">Prompt copié</string>
+    <string name="import_error_not_json">Aucun programme trouvé. Colle le JSON renvoyé par ton IA, ou copie d\'abord le prompt ci-dessus.</string>
+    <string name="import_error_invalid">Ce programme est illisible : %1$s</string>
+    <string name="import_error_version">Ce programme utilise la version %1$d du format. Mets Stepset à jour pour l\'importer.</string>
+    <string name="import_error_empty">Ce programme ne contient aucun exercice.</string>
+    <string name="import_error_file">Impossible d\'ouvrir ce fichier.</string>
+    <string name="review_title">Vérifie ton programme</string>
+    <string name="review_body">Touche un exercice pour le corriger. Rien n\'est enregistré avant ta validation.</string>
+    <string name="review_save">Enregistrer le programme</string>
+    <string name="program_name">Nom du programme</string>
+    <string name="session_name">Nom de la séance</string>
+    <string name="edit_exercise">Modifier l\'exercice</string>
+    <string name="remove_exercise">Retirer l\'exercice</string>
+    <string name="ai_prompt_text">Convertis le programme d\'entraînement ci-dessous (ou crée-en un à partir de mes objectifs) en JSON, exactement dans ce format. Réponds uniquement avec le JSON.\n\nRègles :\n- "unit" vaut "kg" ou "lb".\n- "sets" est soit un nombre de séries identiques, soit une liste d\'objets série quand elles diffèrent.\n- "reps" est un nombre, une plage comme "8-10", ou "AMRAP".\n- "rest" est en secondes. "rir" et "rpe" sont facultatifs.\n- Le "type" d\'une série peut être "warmup", "drop" ou "failure".\n- Garde des noms d\'exercices courts et clairs, en français.\n\nExemple :\n%1$s\n\nMon programme ou mes objectifs :\n</string>
+
+    <!-- History -->
+    <string name="history_empty_title">Aucune séance pour l\'instant</string>
+    <string name="history_empty_body">Les séances terminées apparaissent ici avec leur durée, leur volume et chaque série.</string>
+    <string name="history_duration">Durée</string>
+    <string name="history_volume">Volume</string>
+    <string name="history_sets">Séries</string>
+    <string name="history_timeline">Déroulé</string>
+    <string name="history_timeline_hint">Chaque bloc dure le temps réel de l\'exercice ; les espaces sont le repos.</string>
+    <string name="history_progress">Progression sur %1$s</string>
+    <string name="delete_workout">Supprimer la séance</string>
+    <string name="delete_workout_title">Supprimer cette séance ?</string>
+    <string name="delete_workout_body">Elle sera retirée de ton historique et de ta progression.</string>
+
+    <!-- Settings -->
+    <string name="settings_units">Unités</string>
+    <string name="settings_default_rest">Repos par défaut</string>
+    <string name="settings_default_rest_value">%1$s entre les séries</string>
+    <string name="settings_keep_screen_on">Garder l\'écran allumé pendant la séance</string>
+    <string name="settings_keep_screen_on_body">Lisible depuis le banc sans toucher au téléphone</string>
+    <string name="settings_vibrate">Vibrer à la fin du repos</string>
+    <string name="settings_vibrate_body">Une vibration courte 10 s avant, une plus longue à la fin</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_body">Suit ton système ; modifiable dans les réglages Android</string>
+    <string name="settings_about">À propos</string>
+    <string name="settings_about_body">Open source sous licence MIT. Tes programmes et tes séances ne quittent jamais cet appareil.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_workout">Séance en cours</string>
+    <string name="notification_channel_workout_body">Minuteur de repos et exercice en cours</string>
+    <string name="notification_resting">Repos · puis %1$s</string>
+    <string name="notification_rest_over">Repos terminé · %1$s</string>
+    <string name="notification_lifting">%1$s · série %2$d sur %3$d</string>
+    <string name="notification_all_done">Tous les exercices sont faits</string>
+</resources>

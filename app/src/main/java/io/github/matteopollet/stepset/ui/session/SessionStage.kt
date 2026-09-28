@@ -1,0 +1,370 @@
+package io.github.matteopollet.stepset.ui.session
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
+import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.data.LastPerformance
+import io.github.matteopollet.stepset.domain.ExerciseRun
+import io.github.matteopollet.stepset.domain.Rest
+import io.github.matteopollet.stepset.domain.RestPhase
+import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.ui.common.MorphShape
+import io.github.matteopollet.stepset.ui.common.formatClock
+import io.github.matteopollet.stepset.ui.common.formatLoad
+import io.github.matteopollet.stepset.ui.common.loadWithUnit
+import io.github.matteopollet.stepset.ui.common.repsLabel
+import io.github.matteopollet.stepset.ui.common.setLabel
+import io.github.matteopollet.stepset.ui.common.setTypeLabel
+import io.github.matteopollet.stepset.ui.common.unitLabel
+import io.github.matteopollet.stepset.ui.theme.Numerals
+import io.github.matteopollet.stepset.ui.theme.numeralFamily
+import kotlin.math.roundToInt
+
+/** The stage: the current target while lifting, the rest instrument while resting. */
+@Composable
+fun SessionStage(
+    run: ExerciseRun,
+    rest: Rest?,
+    nowMs: Long,
+    unit: WeightUnit,
+    lastTime: LastPerformance?,
+    animationsOff: Boolean,
+    onEditLoad: () -> Unit,
+    onEditReps: () -> Unit,
+    onAdjustRest: (Int) -> Unit,
+    onSkipRest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val resting = rest != null
+    val container by animateColorAsState(
+        if (resting) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
+        label = "stage",
+    )
+    val content = if (resting) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(40.dp),
+        color = container,
+        contentColor = content,
+    ) {
+        AnimatedContent(
+            targetState = resting,
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+            label = "stageContent",
+        ) { isResting ->
+            if (isResting && rest != null) {
+                RestInstrument(run, rest, nowMs, unit, animationsOff, onEditLoad, onAdjustRest, onSkipRest)
+            } else {
+                TargetView(run, unit, lastTime, onEditLoad, onEditReps)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetView(
+    run: ExerciseRun,
+    unit: WeightUnit,
+    lastTime: LastPerformance?,
+    onEditLoad: () -> Unit,
+    onEditReps: () -> Unit,
+) {
+    val draft = run.nextDraft
+    val plan = run.nextPlan
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        setTypeLabel(draft.type)?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TappableValue(
+                onClick = onEditLoad,
+                description = stringResource(R.string.session_edit_target),
+                modifier = Modifier.weight(1.35f),
+            ) {
+                if (draft.loadKg == null) {
+                    StageNumber(stringResource(R.string.bodyweight_short), Modifier.weight(1f, fill = false))
+                } else {
+                    StageNumber(formatLoad(draft.loadKg, unit), Modifier.weight(1f, fill = false))
+                    Text(
+                        unitLabel(unit),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(start = 4.dp, top = 36.dp),
+                    )
+                }
+            }
+            Text("×", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 6.dp))
+            TappableValue(
+                onClick = onEditReps,
+                description = stringResource(R.string.session_edit_target),
+                modifier = Modifier.weight(1f),
+            ) {
+                StageNumber(draft.reps.toString())
+            }
+        }
+        val caption = buildList {
+            plan.reps?.takeIf { it.isRange || it.amrap }?.let { add("${repsLabel(it)} ${stringResource(R.string.reps_short)}") }
+            plan.rir?.let { add(stringResource(R.string.rir_value, it)) }
+            plan.rpe?.let { add(stringResource(R.string.rpe_value, it.toString())) }
+        }
+        if (caption.isNotEmpty()) {
+            Text(
+                caption.joinToString(" · "),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = lastTime?.let { last ->
+                stringResource(R.string.session_last_time, last.sets.joinToString("  ") { setLabel(it.reps, it.loadKg, unit) })
+            } ?: stringResource(R.string.session_first_time),
+            style = MaterialTheme.typography.bodyLarge,
+            color = LocalContentColor.current.copy(alpha = 0.78f),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A stage numeral that shrinks to fit its box instead of wrapping (e.g. "102.5"). */
+@Composable
+private fun StageNumber(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = Numerals.Stage,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 36.sp, maxFontSize = Numerals.Stage.fontSize),
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun TappableValue(
+    onClick: () -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = LocalContentColor.current.copy(alpha = 0.08f),
+        contentColor = LocalContentColor.current,
+        modifier = modifier.semantics { contentDescription = description },
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            content = content,
+        )
+    }
+}
+
+/**
+ * The rest instrument. Three states, each with its own shape and color: resting (calm
+ * circle), almost done (cookie), overtime (burst). The numerals thin continuously as
+ * rest elapses, so progress reads from a bench without reading the number.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RestInstrument(
+    run: ExerciseRun,
+    rest: Rest,
+    nowMs: Long,
+    unit: WeightUnit,
+    animationsOff: Boolean,
+    onEditNext: () -> Unit,
+    onAdjustRest: (Int) -> Unit,
+    onSkipRest: () -> Unit,
+) {
+    val phase = rest.phase(nowMs)
+    val remainingMs = rest.endsAtMs - nowMs
+    val totalMs = (rest.durationSeconds * 1000L).coerceAtLeast(1)
+    val elapsedFraction = (1f - remainingMs.toFloat() / totalMs).coerceIn(0f, 1f)
+    val weight = if (phase == RestPhase.Overtime) 800 else (760 - 520 * elapsedFraction).roundToInt()
+
+    val colors = MaterialTheme.colorScheme
+    val (blobColor, onBlob) = when (phase) {
+        RestPhase.Resting -> colors.primaryContainer to colors.onPrimaryContainer
+        RestPhase.AlmostDone -> colors.tertiaryContainer to colors.onTertiaryContainer
+        RestPhase.Overtime -> colors.primary to colors.onPrimary
+    }
+    val animatedBlob by animateColorAsState(blobColor, tween(400), label = "blob")
+    val animatedOnBlob by animateColorAsState(onBlob, tween(400), label = "onBlob")
+
+    val shape = phaseShape(phase)
+    var from by remember { mutableStateOf(shape) }
+    var to by remember { mutableStateOf(shape) }
+    val morphProgress = remember { Animatable(1f) }
+    LaunchedEffect(shape) {
+        if (shape != to) {
+            from = to
+            to = shape
+            morphProgress.snapTo(0f)
+            if (animationsOff) morphProgress.snapTo(1f) else morphProgress.animateTo(1f, tween(600))
+        }
+    }
+    val morph = remember(from, to) { Morph(from, to) }
+    val rotation = if (animationsOff) {
+        0f
+    } else {
+        val transition = rememberInfiniteTransition(label = "spin")
+        val angle by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(if (phase == RestPhase.Overtime) 6_000 else 24_000, easing = LinearEasing), RepeatMode.Restart),
+            label = "angle",
+        )
+        angle
+    }
+
+    val phaseLabel = stringResource(
+        when (phase) {
+            RestPhase.Resting -> R.string.rest_resting
+            RestPhase.AlmostDone -> R.string.rest_almost
+            RestPhase.Overtime -> R.string.rest_over
+        },
+    )
+    val clock = (if (remainingMs > 0) "" else "+") + formatClock((kotlin.math.abs(remainingMs) + 999) / 1000)
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val side = minOf(maxWidth - 32.dp, maxHeight)
+            Box(
+                modifier = Modifier
+                    .size(side)
+                    .background(animatedBlob, MorphShape(morph, morphProgress.value, rotation)),
+            )
+            CompositionLocalProvider(LocalContentColor provides animatedOnBlob) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .width(side * 0.74f)
+                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    Text(phaseLabel, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        clock,
+                        style = Numerals.Timer.copy(fontFamily = numeralFamily(weight), textAlign = TextAlign.Center),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 40.sp, maxFontSize = Numerals.Timer.fontSize),
+                    )
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
+            FilledTonalButton(onClick = { onAdjustRest(-15) }) { Text(stringResource(R.string.rest_minus)) }
+            FilledTonalButton(onClick = { onAdjustRest(30) }) { Text(stringResource(R.string.rest_plus)) }
+            FilledTonalButton(onClick = onSkipRest) { Text(stringResource(R.string.rest_skip)) }
+        }
+        val draft = run.nextDraft
+        TextButton(onClick = onEditNext, modifier = Modifier.padding(top = 4.dp)) {
+            val label = "${run.name} · ${if (draft.loadKg == null) "" else loadWithUnit(draft.loadKg, unit) + " × "}${draft.reps}"
+            Text(
+                stringResource(R.string.session_next_label, label),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.session_edit_target), modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun phaseShape(phase: RestPhase): RoundedPolygon = when (phase) {
+    RestPhase.Resting -> MaterialShapes.Circle
+    RestPhase.AlmostDone -> MaterialShapes.Cookie9Sided
+    RestPhase.Overtime -> MaterialShapes.SoftBurst
+}
+
+/** Shown in place of the stage when every exercise is done. */
+@Composable
+fun AllDoneStage(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(40.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.session_all_done_title), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.session_all_done_body), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
+    }
+}

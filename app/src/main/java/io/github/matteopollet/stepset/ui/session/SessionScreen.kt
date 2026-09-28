@@ -1,0 +1,466 @@
+package io.github.matteopollet.stepset.ui.session
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.domain.ExerciseRun
+import io.github.matteopollet.stepset.domain.LoggedSet
+import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.addExercise
+import io.github.matteopollet.stepset.domain.addSet
+import io.github.matteopollet.stepset.domain.adjustRest
+import io.github.matteopollet.stepset.domain.completeSet
+import io.github.matteopollet.stepset.domain.deleteSet
+import io.github.matteopollet.stepset.domain.doNext
+import io.github.matteopollet.stepset.domain.editSet
+import io.github.matteopollet.stepset.domain.finishExercise
+import io.github.matteopollet.stepset.domain.selectExercise
+import io.github.matteopollet.stepset.domain.skipRest
+import io.github.matteopollet.stepset.domain.swapExercise
+import io.github.matteopollet.stepset.domain.updateDraft
+import io.github.matteopollet.stepset.session.WorkoutService
+import io.github.matteopollet.stepset.ui.common.animationsDisabled
+import io.github.matteopollet.stepset.ui.common.formatClock
+import io.github.matteopollet.stepset.ui.common.loadWithUnit
+import io.github.matteopollet.stepset.ui.common.planSummary
+import io.github.matteopollet.stepset.ui.common.rememberNow
+import io.github.matteopollet.stepset.ui.common.stepsetViewModel
+import io.github.matteopollet.stepset.ui.theme.Numerals
+import kotlinx.coroutines.launch
+
+private enum class SessionSheet { Next, Overview, Swap, AddExercise, Discard }
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SessionScreen(
+    onBack: () -> Unit,
+    onFinished: (workoutId: Long?) -> Unit,
+) {
+    val viewModel = stepsetViewModel { SessionViewModel(it.activeWorkout, it.workouts, it.settings) }
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val workout = ui.workout
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(ui.loaded, workout == null) {
+        if (ui.loaded && workout == null) onBack()
+    }
+    LaunchedEffect(workout?.id) {
+        if (workout != null) WorkoutService.start(context)
+    }
+    val view = LocalView.current
+    DisposableEffect(ui.settings.keepScreenOn) {
+        view.keepScreenOn = ui.settings.keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
+    if (workout == null) return
+
+    val state = workout.state
+    val unit = ui.settings.unit
+    val haptics = LocalHapticFeedback.current
+    val snackbar = remember { SnackbarHostState() }
+    val resting = state.rest != null
+    val now by rememberNow(if (resting) 50 else 1_000)
+
+    var sheet by rememberSaveable { mutableStateOf<SessionSheet?>(null) }
+    var numpad by remember { mutableStateOf<NumpadRequest?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    fun finish() = scope.launch { onFinished(viewModel.finish()) }
+
+    fun openNumpad(field: NumpadField, target: NumpadTarget = NumpadTarget.Draft) {
+        val run = state.current ?: return
+        val previous = run.logged.lastOrNull()
+        numpad = when (target) {
+            NumpadTarget.Draft -> run.nextDraft.let { NumpadRequest(target, field, it.reps, it.loadKg, previous?.reps, previous?.loadKg) }
+            is NumpadTarget.Logged -> {
+                val set = state.exercise(target.exerciseId)?.logged?.firstOrNull { it.id == target.setId } ?: return
+                NumpadRequest(target, field, set.reps, set.loadKg, null, null)
+            }
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(state.sessionName, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            formatClock((now - state.startedAtMs) / 1000),
+                            style = Numerals.Row,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { sheet = SessionSheet.Overview }) {
+                        Icon(Icons.Rounded.GridView, contentDescription = stringResource(R.string.session_overview))
+                    }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.action_more))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.session_finish)) },
+                                leadingIcon = { Icon(Icons.Rounded.Check, null) },
+                                onClick = { menuOpen = false; finish() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.session_discard)) },
+                                leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                                onClick = { menuOpen = false; sheet = SessionSheet.Discard },
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val done = state.loggedSets.size
+            val total = state.totalPlannedSets.coerceAtLeast(1)
+            LinearWavyProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+
+            val current = state.current
+            if (current == null) {
+                AllDoneStage(Modifier.weight(1f))
+            } else {
+                ExerciseHeader(current, unit)
+                SessionStage(
+                    run = current,
+                    rest = state.rest,
+                    nowMs = now,
+                    unit = unit,
+                    lastTime = ui.lastTime,
+                    animationsOff = animationsDisabled(),
+                    onEditLoad = { openNumpad(NumpadField.Load) },
+                    onEditReps = { openNumpad(NumpadField.Reps) },
+                    onAdjustRest = { delta -> viewModel.update { adjustRest(delta) } },
+                    onSkipRest = { viewModel.update { skipRest() } },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            val rest = state.rest
+            val restSet = rest?.let { r -> state.exercise(r.exerciseId)?.let { run -> run to run.logged.firstOrNull { it.id == r.setId } } }
+            AnimatedVisibility(
+                visible = restSet?.second != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                val (run, set) = restSet ?: return@AnimatedVisibility
+                if (set == null) return@AnimatedVisibility
+                LoggedSetCorrection(
+                    run = run,
+                    set = set,
+                    unit = unit,
+                    onReps = { reps -> viewModel.update { editSet(run.id, set.id, reps = reps) } },
+                    onEdit = { openNumpad(NumpadField.Reps, NumpadTarget.Logged(run.id, set.id)) },
+                    onUndo = {
+                        viewModel.update { deleteSet(run.id, set.id) }
+                        scope.launch {
+                            snackbar.showSnackbar(context.getString(R.string.logged_set_deleted))
+                        }
+                    },
+                )
+            }
+
+            UpNextRow(state, unit, onClick = { sheet = SessionSheet.Next })
+
+            if (current == null) {
+                Button(
+                    onClick = ::finish,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                ) {
+                    Text(stringResource(R.string.session_finish), style = MaterialTheme.typography.titleLarge)
+                }
+            } else {
+                Button(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        viewModel.update { completeSet(System.currentTimeMillis()) }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.session_set_done), style = MaterialTheme.typography.titleLarge)
+                }
+            }
+        }
+    }
+
+    when (sheet) {
+        SessionSheet.Next -> NextSheet(
+            state = state,
+            unit = unit,
+            onDismiss = { sheet = null },
+            onAddSet = { id -> viewModel.update { addSet(id).selectExercise(id) }; sheet = null },
+            onFinishExercise = { id -> viewModel.update { finishExercise(id) }; sheet = null },
+            onSwap = { sheet = SessionSheet.Swap },
+            onAddExercise = { sheet = SessionSheet.AddExercise },
+            onDoNow = { id -> viewModel.update { selectExercise(id) }; sheet = null },
+            onDoNext = { id -> viewModel.update { doNext(id) } },
+        )
+        SessionSheet.Overview -> OverviewSheet(
+            state = state,
+            unit = unit,
+            onDismiss = { sheet = null },
+            onSelect = { id -> viewModel.update { selectExercise(id) }; sheet = null },
+        )
+        SessionSheet.Swap -> state.current?.let { run ->
+            SwapExerciseDialog(
+                currentName = run.name,
+                onDismiss = { sheet = null },
+                onConfirm = { name -> viewModel.update { swapExercise(run.id, name) }; sheet = null },
+            )
+        }
+        SessionSheet.AddExercise -> AddExerciseDialog(
+            onDismiss = { sheet = null },
+            onConfirm = { name, sets, reps ->
+                viewModel.update { addExercise(name, sets, reps, ui.settings.defaultRestSeconds) }
+                sheet = null
+            },
+        )
+        SessionSheet.Discard -> AlertDialog(
+            onDismissRequest = { sheet = null },
+            title = { Text(stringResource(R.string.session_discard_title)) },
+            text = { Text(stringResource(R.string.session_discard_body)) },
+            confirmButton = {
+                TextButton(onClick = { sheet = null; scope.launch { viewModel.discard(); onFinished(null) } }) {
+                    Text(stringResource(R.string.session_discard))
+                }
+            },
+            dismissButton = { TextButton(onClick = { sheet = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+        null -> Unit
+    }
+
+    numpad?.let { request ->
+        NumpadSheet(
+            request = request,
+            unit = unit,
+            onDismiss = { numpad = null },
+            onConfirm = { reps, load, applyToRemaining ->
+                when (val target = request.target) {
+                    NumpadTarget.Draft -> viewModel.update {
+                        updateDraft(reps = reps, loadKg = load, clearLoad = load == null, applyLoadToRemaining = applyToRemaining)
+                    }
+                    is NumpadTarget.Logged -> viewModel.update {
+                        editSet(target.exerciseId, target.setId, reps = reps, loadKg = load)
+                    }
+                }
+                numpad = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit) {
+    val setNumber = run.logged.size + 1
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Text(run.name, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+            Text(
+                if (setNumber <= run.targetSets) {
+                    stringResource(R.string.session_set_of, setNumber, run.targetSets)
+                } else {
+                    stringResource(R.string.session_extra_set, setNumber - run.targetSets)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "  ·  " + planSummary(run.planned, unit),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        run.replacedName?.let {
+            Text(
+                stringResource(R.string.session_replaces, it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * Log first, correct during rest: the set just logged, with one-tap rep corrections
+ * around the target, a full edit and an undo.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LoggedSetCorrection(
+    run: ExerciseRun,
+    set: LoggedSet,
+    unit: WeightUnit,
+    onReps: (Int) -> Unit,
+    onEdit: () -> Unit,
+    onUndo: () -> Unit,
+) {
+    val index = run.logged.indexOf(set)
+    val plannedTop = run.planned.getOrNull(index)?.reps?.max ?: set.reps
+    val top = maxOf(plannedTop, set.reps)
+    val options = ((top - 3).coerceAtLeast(1)..top + 1).toList()
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                Text(
+                    stringResource(R.string.logged_set, index + 1) + " · " + loadWithUnit(set.loadKg, unit) + " × " + set.reps,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    stringResource(R.string.logged_reps_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.action_edit)) }
+            IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.action_undo)) }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        ) {
+            options.forEachIndexed { i, reps ->
+                ToggleButton(
+                    checked = reps == set.reps,
+                    onCheckedChange = { onReps(reps) },
+                    shapes = when (i) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                    modifier = Modifier.weight(1f).height(56.dp).semantics { role = Role.RadioButton },
+                ) {
+                    Text(reps.toString(), style = Numerals.Chip)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpNextRow(state: WorkoutState, unit: WeightUnit, onClick: () -> Unit) {
+    val next = state.upNext
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.session_up_next),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    next?.name ?: stringResource(R.string.session_up_next_none),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                next?.let {
+                    Text(
+                        planSummary(it.planned, unit),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.next_title))
+        }
+    }
+}

@@ -1,0 +1,53 @@
+package io.github.matteopollet.stepset.ui.session
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.matteopollet.stepset.data.ActiveWorkout
+import io.github.matteopollet.stepset.data.LastPerformance
+import io.github.matteopollet.stepset.data.Settings
+import io.github.matteopollet.stepset.data.SettingsRepository
+import io.github.matteopollet.stepset.data.WorkoutRepository
+import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.session.ActiveWorkoutController
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
+
+data class SessionUi(
+    val workout: ActiveWorkout?,
+    val loaded: Boolean,
+    val settings: Settings,
+    val lastTime: LastPerformance?,
+)
+
+class SessionViewModel(
+    private val controller: ActiveWorkoutController,
+    workouts: WorkoutRepository,
+    settings: SettingsRepository,
+) : ViewModel() {
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val lastTime = controller.active
+        .map { it?.state?.current?.name }
+        .distinctUntilChanged()
+        .mapLatest { name -> name?.let { workouts.lastPerformance(it) } }
+
+    val ui: StateFlow<SessionUi> = combine(
+        controller.active,
+        controller.loaded,
+        settings.settings,
+        lastTime,
+    ) { workout, loaded, prefs, last -> SessionUi(workout, loaded, prefs, last) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUi(null, false, Settings(), null))
+
+    fun update(transition: WorkoutState.() -> WorkoutState) = controller.update(transition)
+
+    suspend fun finish(): Long? = controller.finish()
+
+    suspend fun discard() = controller.discard()
+}
