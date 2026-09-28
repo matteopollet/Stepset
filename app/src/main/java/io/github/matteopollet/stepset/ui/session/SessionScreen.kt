@@ -130,6 +130,7 @@ fun SessionScreen(
     val unit = ui.settings.unit
     val haptics = LocalHapticFeedback.current
     val snackbar = remember { SnackbarHostState() }
+    val setDeleted = stringResource(R.string.logged_set_deleted)
     val resting = state.rest != null
     val now by rememberNow(if (resting) 50 else 1_000)
 
@@ -245,7 +246,7 @@ fun SessionScreen(
                     onUndo = {
                         viewModel.update { deleteSet(run.id, set.id) }
                         scope.launch {
-                            snackbar.showSnackbar(context.getString(R.string.logged_set_deleted))
+                            snackbar.showSnackbar(setDeleted)
                         }
                     },
                 )

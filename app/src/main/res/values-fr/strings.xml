@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Navigation -->
     <string name="nav_programs">Programmes</string>
     <string name="nav_history">Historique</string>
@@ -17,7 +17,6 @@
     <string name="unit_kg">kg</string>
     <string name="unit_lb">lb</string>
     <string name="bodyweight_short">PDC</string>
-    <string name="bodyweight">Poids du corps</string>
     <string name="reps_short">reps</string>
     <string name="rir_value">RIR %1$d</string>
     <string name="rpe_value">RPE %1$s</string>
@@ -55,7 +54,6 @@
     <string name="action_resume">Reprendre</string>
     <string name="finish_current_first">Termine ou abandonne d\'abord la séance en cours.</string>
     <string name="export_title">Exporter %1$s</string>
-    <string name="export_saved">Programme exporté</string>
 
     <!-- Session -->
     <string name="session_set_of">Série %1$d sur %2$d</string>
@@ -81,7 +79,7 @@
     <string name="rest_skip">Passer</string>
     <string name="rest_plus">+30 s</string>
     <string name="rest_minus">−15 s</string>
-    <string name="logged_set">Série %1$d enregistrée</string>
+    <string name="logged_set" tools:ignore="PluralsCandidate">Série %1$d enregistrée</string>
     <string name="logged_reps_hint">Moins ou plus ? Touche les reps faites.</string>
     <string name="logged_set_deleted">Série supprimée</string>
 
@@ -138,14 +136,11 @@
     <string name="session_name">Nom de la séance</string>
     <string name="edit_exercise">Modifier l\'exercice</string>
     <string name="remove_exercise">Retirer l\'exercice</string>
-    <string name="ai_prompt_text">Convertis le programme d\'entraînement ci-dessous (ou crée-en un à partir de mes objectifs) en JSON, exactement dans ce format. Réponds uniquement avec le JSON.\n\nRègles :\n- "unit" vaut "kg" ou "lb".\n- "sets" est soit un nombre de séries identiques, soit une liste d\'objets série quand elles diffèrent.\n- "reps" est un nombre, une plage comme "8-10", ou "AMRAP".\n- "rest" est en secondes. "rir" et "rpe" sont facultatifs.\n- Le "type" d\'une série peut être "warmup", "drop" ou "failure".\n- Garde des noms d\'exercices courts et clairs, en français.\n\nExemple :\n%1$s\n\nMon programme ou mes objectifs :\n</string>
+    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convertis le programme d\'entraînement ci-dessous (ou crée-en un à partir de mes objectifs) en JSON, exactement dans ce format. Réponds uniquement avec le JSON.\n\nRègles :\n- "unit" vaut "kg" ou "lb".\n- "sets" est soit un nombre de séries identiques, soit une liste d\'objets série quand elles diffèrent.\n- "reps" est un nombre, une plage comme "8-10", ou "AMRAP".\n- "rest" est en secondes. "rir" et "rpe" sont facultatifs.\n- Le "type" d\'une série peut être "warmup", "drop" ou "failure".\n- Garde des noms d\'exercices courts et clairs, en français.\n\nExemple :\n%1$s\n\nMon programme ou mes objectifs :\n</string>
 
     <!-- History -->
     <string name="history_empty_title">Aucune séance pour l\'instant</string>
     <string name="history_empty_body">Les séances terminées apparaissent ici avec leur durée, leur volume et chaque série.</string>
-    <string name="history_duration">Durée</string>
-    <string name="history_volume">Volume</string>
-    <string name="history_sets">Séries</string>
     <string name="history_timeline">Déroulé</string>
     <string name="history_timeline_hint">Chaque bloc dure le temps réel de l\'exercice ; les espaces sont le repos.</string>
     <string name="history_progress">Progression sur %1$s</string>

@@ -69,11 +69,12 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var pendingSession by remember { mutableIntStateOf(-1) }
+    val finishCurrentFirst = stringResource(R.string.finish_current_first)
 
     fun start(index: Int) = scope.launch {
         when (viewModel.start(index)) {
             StartResult.Started -> onStarted()
-            StartResult.AnotherInProgress -> snackbar.showSnackbar(context.getString(R.string.finish_current_first))
+            StartResult.AnotherInProgress -> snackbar.showSnackbar(finishCurrentFirst)
         }
     }
 
@@ -92,6 +93,7 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
     }
 
     val program = stored?.program ?: return
+    val exportTitle = stringResource(R.string.export_title, program.name)
     StepsetScaffold(
         title = program.name,
         subtitle = pluralStringResource(R.plurals.sessions_count, program.sessions.size, program.sessions.size),
@@ -105,7 +107,7 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                         .setType("application/json")
                         .putExtra(Intent.EXTRA_SUBJECT, "${program.name}.json")
                         .putExtra(Intent.EXTRA_TEXT, json)
-                    context.startActivity(Intent.createChooser(send, context.getString(R.string.export_title, program.name)))
+                    context.startActivity(Intent.createChooser(send, exportTitle))
                 }
             }) {
                 Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.action_export))
