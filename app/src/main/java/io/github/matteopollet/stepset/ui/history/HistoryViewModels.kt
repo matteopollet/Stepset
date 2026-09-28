@@ -1,0 +1,39 @@
+package io.github.matteopollet.stepset.ui.history
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.matteopollet.stepset.data.SettingsRepository
+import io.github.matteopollet.stepset.data.WorkoutRepository
+import io.github.matteopollet.stepset.data.db.ExerciseBest
+import io.github.matteopollet.stepset.data.db.WorkoutEntity
+import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.WorkoutState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+class HistoryViewModel(workouts: WorkoutRepository, settings: SettingsRepository) : ViewModel() {
+    val history: StateFlow<List<WorkoutEntity>?> = workouts.history
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
+}
+
+class WorkoutDetailViewModel(
+    private val workoutId: Long,
+    private val workouts: WorkoutRepository,
+    settings: SettingsRepository,
+) : ViewModel() {
+    val workout: StateFlow<WorkoutState?> = workouts.observe(workoutId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
+
+    fun progress(exerciseName: String): Flow<List<ExerciseBest>> = workouts.progress(exerciseName)
+
+    suspend fun delete() = workouts.discard(workoutId)
+}

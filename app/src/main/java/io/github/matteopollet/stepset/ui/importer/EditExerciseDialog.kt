@@ -1,0 +1,111 @@
+package io.github.matteopollet.stepset.ui.importer
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.domain.ExercisePlan
+import io.github.matteopollet.stepset.domain.SetPlan
+import io.github.matteopollet.stepset.domain.SetType
+import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.format.ProgramCodec
+import io.github.matteopollet.stepset.ui.common.formatLoad
+import io.github.matteopollet.stepset.ui.common.unitLabel
+import io.github.matteopollet.stepset.ui.session.NumberField
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * Fixes one imported exercise. Edits apply to the working sets; warm-up sets and
+ * per-set differences such as drop sets are kept.
+ */
+@Composable
+fun EditExerciseDialog(
+    exercise: ExercisePlan,
+    unit: WeightUnit,
+    onDismiss: () -> Unit,
+    onSave: (ExercisePlan) -> Unit,
+    onRemove: () -> Unit,
+) {
+    val working = exercise.sets.filter { it.type != SetType.Warmup }
+    val first = working.firstOrNull() ?: SetPlan()
+    var name by rememberSaveable { mutableStateOf(exercise.name) }
+    var sets by rememberSaveable { mutableStateOf(working.size.toString()) }
+    var reps by rememberSaveable {
+        mutableStateOf(first.reps?.let { if (it.amrap) "AMRAP" else if (it.isRange) "${it.min}-${it.max}" else "${it.min}" } ?: "")
+    }
+    var load by rememberSaveable { mutableStateOf(first.loadKg?.let { formatLoad(it, unit) } ?: "") }
+    var rest by rememberSaveable { mutableStateOf(exercise.restSeconds?.toString() ?: "") }
+    val repsValid = reps.isBlank() || runCatching { ProgramCodec.parseReps(JsonPrimitive(reps)) }.isSuccess
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_exercise)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.exercise_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NumberField(sets, { sets = it }, stringResource(R.string.sets_label), Modifier.weight(1f))
+                    OutlinedTextField(
+                        value = reps,
+                        onValueChange = { reps = it.take(8) },
+                        label = { Text(stringResource(R.string.reps_label)) },
+                        isError = !repsValid,
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NumberField(load, { load = it }, stringResource(R.string.load_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
+                    NumberField(rest, { rest = it }, stringResource(R.string.rest_label), Modifier.weight(1f))
+                }
+                TextButton(onClick = onRemove) {
+                    Text(stringResource(R.string.remove_exercise), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank() && repsValid,
+                onClick = {
+                    val count = (sets.toIntOrNull() ?: working.size).coerceIn(1, 50)
+                    val target = if (reps.isBlank()) null else ProgramCodec.parseReps(JsonPrimitive(reps))
+                    val loadKg = load.toDoubleOrNull()?.let(unit::toKg)
+                    val updatedWorking = List(count) { i ->
+                        (working.getOrNull(i) ?: working.lastOrNull() ?: SetPlan()).copy(reps = target, loadKg = loadKg)
+                    }
+                    onSave(
+                        exercise.copy(
+                            name = name.trim(),
+                            sets = exercise.sets.filter { it.type == SetType.Warmup } + updatedWorking,
+                            restSeconds = rest.toIntOrNull(),
+                        ),
+                    )
+                },
+            ) { Text(stringResource(R.string.action_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
