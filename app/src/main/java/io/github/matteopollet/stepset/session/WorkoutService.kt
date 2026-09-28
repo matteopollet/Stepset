@@ -39,6 +39,7 @@ class WorkoutService : LifecycleService() {
 
     private val container by lazy { (application as StepsetApplication).container }
     private var restAlerts: Job? = null
+    private var lastState: WorkoutState? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -60,7 +61,7 @@ class WorkoutService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        promote(buildNotification(null))
+        promote(buildNotification(lastState))
         when (intent?.action) {
             ACTION_COMPLETE_SET -> container.activeWorkout.update { completeSet(System.currentTimeMillis()) }
             ACTION_SKIP_REST -> container.activeWorkout.update { skipRest() }
@@ -69,6 +70,7 @@ class WorkoutService : LifecycleService() {
     }
 
     private fun show(state: WorkoutState) {
+        lastState = state
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(state))
     }
 

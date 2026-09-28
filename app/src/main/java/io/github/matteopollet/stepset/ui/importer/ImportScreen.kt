@@ -193,7 +193,6 @@ private fun ReviewStep(
     var editing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     StepsetScaffold(
         title = stringResource(R.string.review_title),
-        subtitle = stringResource(R.string.review_body),
         onBack = onBack,
         bottomBar = {
             Button(
@@ -208,6 +207,14 @@ private fun ReviewStep(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
+            item {
+                Text(
+                    stringResource(R.string.review_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 16.dp),
+                )
+            }
             item {
                 OutlinedTextField(
                     value = program.name,
