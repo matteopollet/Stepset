@@ -1,0 +1,166 @@
+package io.github.matteopollet.stepset.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WorkoutTransitionsTest {
+
+    private val push = SessionPlan(
+        name = "Push",
+        exercises = listOf(
+            ExercisePlan("Bench press", List(4) { SetPlan(RepTarget(12), loadKg = 80.0) }, restSeconds = 120),
+            ExercisePlan("Incline press", List(3) { SetPlan(RepTarget(8, 10), loadKg = 30.0) }),
+            ExercisePlan("Dips", List(3) { SetPlan(RepTarget.amrap()) }),
+        ),
+    )
+
+    private fun start() = startWorkout("PPL", push, defaultRestSeconds = 90, nowMs = 0)
+
+    private val bench = 1L
+    private val incline = 2L
+    private val dips = 3L
+
+    @Test
+    fun `a set logs the planned values and starts the rest`() {
+        val state = start().completeSet(nowMs = 1_000)
+        val set = state.exercise(bench)!!.logged.single()
+        assertEquals(12, set.reps)
+        assertEquals(80.0, set.loadKg!!, 0.0)
+        assertEquals(Rest(bench, set.id, 1_000, 120), state.rest)
+        assertEquals(bench, state.currentId)
+    }
+
+    @Test
+    fun `fewer reps on the third set is corrected during the rest`() {
+        var state = start().completeSet(1).completeSet(2).completeSet(3)
+        val third = state.exercise(bench)!!.logged[2]
+        state = state.editSet(bench, third.id, reps = 10)
+        assertEquals(listOf(12, 12, 10), state.exercise(bench)!!.logged.map { it.reps })
+    }
+
+    @Test
+    fun `stopping after three sets moves on to the next exercise`() {
+        val state = start().completeSet(1).completeSet(2).completeSet(3).finishExercise(bench)
+        assertEquals(ExerciseStatus.Done, state.exercise(bench)!!.status)
+        assertEquals(3, state.exercise(bench)!!.targetSets)
+        assertEquals(incline, state.currentId)
+    }
+
+    @Test
+    fun `logging the last planned set moves on automatically`() {
+        var state = start()
+        repeat(4) { state = state.completeSet(it.toLong()) }
+        assertEquals(ExerciseStatus.Done, state.exercise(bench)!!.status)
+        assertEquals(incline, state.currentId)
+        assertEquals(bench, state.rest!!.exerciseId)
+    }
+
+    @Test
+    fun `an extra set can be added after the plan is done`() {
+        var state = start()
+        repeat(4) { state = state.completeSet(it.toLong()) }
+        state = state.addSet(bench).selectExercise(bench).completeSet(10)
+        assertEquals(5, state.exercise(bench)!!.logged.size)
+        assertEquals(ExerciseStatus.Done, state.exercise(bench)!!.status)
+    }
+
+    @Test
+    fun `exercises can be done in any order`() {
+        var state = start().selectExercise(dips)
+        assertEquals(dips, state.currentId)
+        repeat(3) { state = state.completeSet(it.toLong()) }
+        assertEquals(bench, state.currentId)
+
+        state = start().doNext(dips)
+        assertEquals(listOf(bench, dips, incline), state.exercises.map { it.id })
+        assertEquals(dips, state.upNext!!.id)
+    }
+
+    @Test
+    fun `a lowered load carries over to the following sets`() {
+        val state = start().updateDraft(loadKg = 75.0).completeSet(1)
+        assertEquals(75.0, state.exercise(bench)!!.nextDraft.loadKg!!, 0.0)
+    }
+
+    @Test
+    fun `a load can be applied to all remaining sets`() {
+        val state = start().updateDraft(loadKg = 70.0, applyLoadToRemaining = true)
+        val planned = state.exercise(bench)!!.planned
+        assertTrue(planned.all { it.loadKg == 70.0 })
+    }
+
+    @Test
+    fun `rep ranges propose the top of the range and AMRAP the previous count`() {
+        var state = start().selectExercise(incline)
+        assertEquals(10, state.current!!.nextDraft.reps)
+        state = state.selectExercise(dips).updateDraft(reps = 15).completeSet(1)
+        assertEquals(15, state.exercise(dips)!!.nextDraft.reps)
+    }
+
+    @Test
+    fun `swapping an exercise keeps its structure but drops planned loads`() {
+        val state = start().swapExercise(bench, "Machine chest press")
+        val run = state.exercise(bench)!!
+        assertEquals("Machine chest press", run.name)
+        assertEquals("Bench press", run.replacedName)
+        assertEquals(4, run.targetSets)
+        assertNull(run.nextDraft.loadKg)
+    }
+
+    @Test
+    fun `an unplanned exercise is inserted right after the current one`() {
+        val state = start().addExercise("Cable fly", sets = 3, reps = RepTarget(15), restSeconds = 60)
+        assertEquals(listOf("Bench press", "Cable fly", "Incline press", "Dips"), state.exercises.map { it.name })
+        assertEquals("Cable fly", state.upNext!!.name)
+    }
+
+    @Test
+    fun `undoing a set reopens the exercise and cancels its rest`() {
+        var state = start()
+        repeat(4) { state = state.completeSet(it.toLong()) }
+        val last = state.exercise(bench)!!.logged.last()
+        state = state.deleteSet(bench, last.id)
+        assertEquals(ExerciseStatus.Pending, state.exercise(bench)!!.status)
+        assertNull(state.rest)
+    }
+
+    @Test
+    fun `skipping untouched exercises completes the workout`() {
+        var state = start()
+        repeat(4) { state = state.completeSet(it.toLong()) }
+        state = state.finishExercise(incline).finishExercise(dips)
+        assertEquals(ExerciseStatus.Skipped, state.exercise(dips)!!.status)
+        assertTrue(state.isComplete)
+    }
+
+    @Test
+    fun `the final set does not start a rest`() {
+        var state = start().finishExercise(incline).finishExercise(dips)
+        repeat(4) { state = state.completeSet(it.toLong()) }
+        assertNull(state.rest)
+        assertTrue(state.isComplete)
+    }
+
+    @Test
+    fun `rest phases follow the clock and can be adjusted`() {
+        val rest = start().completeSet(0).adjustRest(30).rest!!
+        assertEquals(150, rest.durationSeconds)
+        assertEquals(RestPhase.Resting, rest.phase(100_000))
+        assertEquals(RestPhase.AlmostDone, rest.phase(145_000))
+        assertEquals(RestPhase.Overtime, rest.phase(151_000))
+    }
+
+    @Test
+    fun `volume ignores warm-up sets`() {
+        val session = SessionPlan(
+            "Legs",
+            listOf(ExercisePlan("Squat", listOf(SetPlan(RepTarget(5), 60.0, type = SetType.Warmup), SetPlan(RepTarget(5), 100.0)))),
+        )
+        val state = startWorkout(null, session, 90, 0).completeSet(1).completeSet(2)
+        assertEquals(500.0, state.volumeKg, 0.0)
+        assertFalse(state.loggedSets.isEmpty())
+    }
+}

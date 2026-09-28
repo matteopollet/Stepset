@@ -1,0 +1,176 @@
+package io.github.matteopollet.stepset.domain
+
+/*
+ * Pure transitions of a [WorkoutState]. The plan is a proposal: every deviation a lifter
+ * makes in the gym (different reps or load, fewer or extra sets, another order, a swapped
+ * or added exercise, an undo) is a first-class transition here.
+ */
+
+fun startWorkout(
+    programName: String?,
+    session: SessionPlan,
+    defaultRestSeconds: Int,
+    nowMs: Long,
+): WorkoutState {
+    val exercises = session.exercises.mapIndexed { index, plan ->
+        ExerciseRun(
+            id = index + 1L,
+            name = plan.name,
+            planned = plan.sets,
+            restSeconds = plan.restSeconds ?: defaultRestSeconds,
+            notes = plan.notes,
+        )
+    }
+    return WorkoutState(
+        programName = programName,
+        sessionName = session.name,
+        startedAtMs = nowMs,
+        exercises = exercises,
+        currentId = exercises.firstOrNull()?.id,
+    )
+}
+
+/** Logs the current draft of the current exercise and starts the rest timer. */
+fun WorkoutState.completeSet(nowMs: Long): WorkoutState {
+    val run = current ?: return this
+    val draft = run.nextDraft
+    val set = LoggedSet(
+        id = nextId(),
+        reps = draft.reps,
+        loadKg = draft.loadKg,
+        rir = draft.rir,
+        type = draft.type,
+        completedAtMs = nowMs,
+    )
+    val updated = run.copy(logged = run.logged + set, draft = null).let {
+        if (it.remainingSets == 0) it.copy(status = ExerciseStatus.Done) else it
+    }
+    val next = replace(updated).copy(lastId = set.id)
+    val newCurrent = if (updated.status == ExerciseStatus.Done) next.upNext?.id else updated.id
+    val rest = if (newCurrent != null) Rest(updated.id, set.id, nowMs, updated.restSeconds) else null
+    return next.copy(currentId = newCurrent, rest = rest)
+}
+
+/** Edits the values proposed for the next set of the current exercise. */
+fun WorkoutState.updateDraft(
+    reps: Int? = null,
+    loadKg: Double? = null,
+    clearLoad: Boolean = false,
+    applyLoadToRemaining: Boolean = false,
+): WorkoutState {
+    val run = current ?: return this
+    val draft = run.nextDraft
+    val newLoad = if (clearLoad) null else loadKg ?: draft.loadKg
+    val planned = if (applyLoadToRemaining) {
+        run.planned.mapIndexed { i, plan -> if (i >= run.logged.size) plan.copy(loadKg = newLoad) else plan }
+    } else {
+        run.planned
+    }
+    return replace(run.copy(planned = planned, draft = draft.copy(reps = reps ?: draft.reps, loadKg = newLoad)))
+}
+
+/** Corrects a set that was already logged, typically during the following rest. */
+fun WorkoutState.editSet(
+    exerciseId: Long,
+    setId: Long,
+    reps: Int? = null,
+    loadKg: Double? = null,
+    rir: Int? = null,
+): WorkoutState = updateRun(exerciseId) { run ->
+    run.copy(
+        logged = run.logged.map { set ->
+            if (set.id == setId) {
+                set.copy(reps = reps ?: set.reps, loadKg = loadKg ?: set.loadKg, rir = rir ?: set.rir)
+            } else {
+                set
+            }
+        },
+    )
+}
+
+/** Removes a logged set. The exercise reopens if it no longer reaches its target. */
+fun WorkoutState.deleteSet(exerciseId: Long, setId: Long): WorkoutState {
+    val next = updateRun(exerciseId) { run ->
+        val logged = run.logged.filterNot { it.id == setId }
+        val status = if (logged.size < run.targetSets) ExerciseStatus.Pending else run.status
+        run.copy(logged = logged, status = status, draft = null)
+    }
+    val rest = rest?.takeUnless { it.setId == setId }
+    return next.copy(rest = rest, currentId = currentId ?: exerciseId)
+}
+
+fun WorkoutState.addSet(exerciseId: Long): WorkoutState {
+    val next = updateRun(exerciseId) { it.copy(targetSets = it.targetSets + 1, status = ExerciseStatus.Pending) }
+    return next.copy(currentId = currentId ?: exerciseId)
+}
+
+/** Ends an exercise now, whatever the plan said (e.g. three sets instead of four). */
+fun WorkoutState.finishExercise(exerciseId: Long): WorkoutState {
+    val next = updateRun(exerciseId) { run ->
+        run.copy(
+            targetSets = run.logged.size,
+            status = if (run.logged.isEmpty()) ExerciseStatus.Skipped else ExerciseStatus.Done,
+            draft = null,
+        )
+    }
+    return if (currentId == exerciseId) next.copy(currentId = next.upNext?.id) else next
+}
+
+/** Makes any exercise the current one, reopening it if it was already finished. */
+fun WorkoutState.selectExercise(exerciseId: Long): WorkoutState {
+    val next = updateRun(exerciseId) { run ->
+        if (run.status == ExerciseStatus.Pending) {
+            run
+        } else {
+            run.copy(status = ExerciseStatus.Pending, targetSets = maxOf(run.targetSets, run.logged.size + 1))
+        }
+    }
+    return next.copy(currentId = exerciseId)
+}
+
+/** Queues an exercise right after the current one, so it becomes "up next". */
+fun WorkoutState.doNext(exerciseId: Long): WorkoutState {
+    val target = exercise(exerciseId) ?: return this
+    val others = exercises.filterNot { it.id == exerciseId }
+    val anchor = others.indexOfFirst { it.id == currentId }
+    val reordered = others.toMutableList().apply { add(anchor + 1, target) }
+    return copy(exercises = reordered)
+}
+
+/** Replaces an exercise by another one (machine taken…). Planned loads no longer apply. */
+fun WorkoutState.swapExercise(exerciseId: Long, newName: String): WorkoutState = updateRun(exerciseId) { run ->
+    run.copy(
+        name = newName.trim(),
+        replacedName = run.replacedName ?: run.name,
+        planned = run.planned.map { it.copy(loadKg = null) },
+        draft = null,
+    )
+}
+
+/** Adds an exercise that was not in the plan, right after the current one. */
+fun WorkoutState.addExercise(name: String, sets: Int, reps: RepTarget?, restSeconds: Int): WorkoutState {
+    val run = ExerciseRun(
+        id = nextId(),
+        name = name.trim(),
+        planned = List(sets.coerceAtLeast(1)) { SetPlan(reps = reps) },
+        restSeconds = restSeconds,
+    )
+    val anchor = exercises.indexOfFirst { it.id == currentId }
+    val list = exercises.toMutableList().apply { add(anchor + 1, run) }
+    return copy(exercises = list, lastId = run.id, currentId = currentId ?: run.id)
+}
+
+fun WorkoutState.skipRest(): WorkoutState = copy(rest = null)
+
+fun WorkoutState.adjustRest(deltaSeconds: Int): WorkoutState =
+    copy(rest = rest?.let { it.copy(durationSeconds = (it.durationSeconds + deltaSeconds).coerceAtLeast(0)) })
+
+fun WorkoutState.finish(nowMs: Long): WorkoutState = copy(finishedAtMs = nowMs, rest = null)
+
+private fun WorkoutState.nextId(): Long = maxOf(lastId, exercises.maxOfOrNull { it.id } ?: 0) + 1
+
+private fun WorkoutState.replace(run: ExerciseRun): WorkoutState =
+    copy(exercises = exercises.map { if (it.id == run.id) run else it })
+
+private inline fun WorkoutState.updateRun(id: Long, transform: (ExerciseRun) -> ExerciseRun): WorkoutState =
+    exercise(id)?.let { replace(transform(it)) } ?: this
