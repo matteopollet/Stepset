@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android / IDE
+local.properties
+.idea/
+*.iml
+.cxx/
+.externalNativeBuild/
+captures/
+.kotlin/
+
+# macOS
+.DS_Store
+
+# Signing
+*.jks
+*.keystore
+keystore.properties
+
+# Design tooling (local only; PRODUCT.md and DESIGN.md are versioned)
+.impeccable/
+.opencode/
+.devin/
