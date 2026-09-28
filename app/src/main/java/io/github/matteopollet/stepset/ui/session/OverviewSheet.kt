@@ -93,6 +93,7 @@ private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, 
                     val isNext = isCurrent && index == run.logged.size
                     val text = when {
                         logged != null -> cellText(logged.loadKg, logged.reps, unit)
+                        index == run.logged.size -> run.nextDraft.let { cellText(it.loadKg, it.reps, unit) }
                         plan != null -> cellText(plan.loadKg, plan.reps?.max, unit)
                         else -> "–"
                     }

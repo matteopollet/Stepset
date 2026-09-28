@@ -1,7 +1,6 @@
 package io.github.matteopollet.stepset.ui.session
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +22,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -104,8 +102,10 @@ fun NextSheet(
                 SectionTitle(remainingTitle)
                 itemsIndexed(remaining, key = { _, run -> run.id }) { index, run ->
                     val isUpNext = run.id == state.upNext?.id
+                    // Tapping the row queues the exercise next; the overline confirms it instantly.
                     ListItem(
-                        onClick = { onDoNow(run.id) },
+                        selected = isUpNext,
+                        onClick = { onDoNext(run.id) },
                         overlineContent = if (isUpNext) {
                             { Text(stringResource(R.string.session_up_next)) }
                         } else {
@@ -113,10 +113,7 @@ fun NextSheet(
                         },
                         supportingContent = { Text(planSummary(run.planned, unit)) },
                         trailingContent = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (!isUpNext) OutlinedButton(onClick = { onDoNext(run.id) }) { Text(stringResource(R.string.next_do_next)) }
-                                FilledTonalButton(onClick = { onDoNow(run.id) }) { Text(stringResource(R.string.next_do_now)) }
-                            }
+                            FilledTonalButton(onClick = { onDoNow(run.id) }) { Text(stringResource(R.string.next_do_now)) }
                         },
                         shapes = ListItemDefaults.segmentedShapes(index, remaining.size),
                         colors = itemColors,

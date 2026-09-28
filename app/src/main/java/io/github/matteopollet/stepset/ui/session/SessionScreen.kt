@@ -110,9 +110,11 @@ fun SessionScreen(
     val workout = ui.workout
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // While finishing or discarding from here, this screen navigates itself.
+    var leaving by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(ui.loaded, workout == null) {
-        if (ui.loaded && workout == null) onBack()
+        if (ui.loaded && workout == null && !leaving) onBack()
     }
     LaunchedEffect(workout?.id) {
         if (workout != null) WorkoutService.start(context)
@@ -135,7 +137,10 @@ fun SessionScreen(
     var numpad by remember { mutableStateOf<NumpadRequest?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
 
-    fun finish() = scope.launch { onFinished(viewModel.finish()) }
+    fun finish() {
+        leaving = true
+        scope.launch { onFinished(viewModel.finish()) }
+    }
 
     fun openNumpad(field: NumpadField, target: NumpadTarget = NumpadTarget.Draft) {
         val run = state.current ?: return
@@ -310,7 +315,11 @@ fun SessionScreen(
             title = { Text(stringResource(R.string.session_discard_title)) },
             text = { Text(stringResource(R.string.session_discard_body)) },
             confirmButton = {
-                TextButton(onClick = { sheet = null; scope.launch { viewModel.discard(); onFinished(null) } }) {
+                TextButton(onClick = {
+                    sheet = null
+                    leaving = true
+                    scope.launch { viewModel.discard(); onFinished(null) }
+                }) {
                     Text(stringResource(R.string.session_discard))
                 }
             },
