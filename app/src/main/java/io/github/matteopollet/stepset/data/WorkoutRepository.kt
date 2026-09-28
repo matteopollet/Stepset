@@ -1,0 +1,96 @@
+package io.github.matteopollet.stepset.data
+
+import io.github.matteopollet.stepset.data.db.ExerciseBest
+import io.github.matteopollet.stepset.data.db.PerformedSetEntity
+import io.github.matteopollet.stepset.data.db.WorkoutDao
+import io.github.matteopollet.stepset.data.db.WorkoutEntity
+import io.github.matteopollet.stepset.data.db.exerciseKey
+import io.github.matteopollet.stepset.domain.SessionPlan
+import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.finish
+import io.github.matteopollet.stepset.domain.startWorkout
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+
+data class ActiveWorkout(val id: Long, val programId: Long?, val state: WorkoutState)
+
+data class LastPerformance(val sets: List<PerformedSetEntity>)
+
+class WorkoutRepository(
+    private val dao: WorkoutDao,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val active: Flow<ActiveWorkout?> = dao.observeActive().map { it?.toActive() }
+
+    val history: Flow<List<WorkoutEntity>> = dao.observeFinished()
+
+    fun observe(id: Long): Flow<WorkoutState?> = dao.observe(id).map { it?.decodeState() }
+
+    suspend fun start(programId: Long?, programName: String?, session: SessionPlan, defaultRestSeconds: Int): Long {
+        val state = startWorkout(programName, session, defaultRestSeconds, clock())
+        return dao.insert(
+            WorkoutEntity(
+                programId = programId,
+                programName = programName,
+                sessionName = session.name,
+                startedAtMs = state.startedAtMs,
+                stateJson = encode(state),
+            ),
+        )
+    }
+
+    suspend fun save(id: Long, state: WorkoutState) = dao.updateState(id, encode(state))
+
+    /** Freezes the workout into history. Workouts with no logged set are discarded instead. */
+    suspend fun finish(active: ActiveWorkout) {
+        val state = active.state.finish(clock())
+        if (state.loggedSets.isEmpty()) {
+            dao.delete(active.id)
+            return
+        }
+        val sets = state.exercises.filter { it.logged.isNotEmpty() }.flatMapIndexed { order, run ->
+            run.logged.mapIndexed { index, set ->
+                PerformedSetEntity(
+                    workoutId = active.id,
+                    exerciseName = run.name,
+                    exerciseKey = exerciseKey(run.name),
+                    exerciseOrder = order,
+                    setIndex = index,
+                    reps = set.reps,
+                    loadKg = set.loadKg,
+                    rir = set.rir,
+                    type = set.type.name,
+                    completedAtMs = set.completedAtMs,
+                )
+            }
+        }
+        val entity = WorkoutEntity(
+            id = active.id,
+            programId = active.programId,
+            programName = state.programName,
+            sessionName = state.sessionName,
+            startedAtMs = state.startedAtMs,
+            finishedAtMs = state.finishedAtMs,
+            stateJson = encode(state),
+            volumeKg = state.volumeKg,
+            setCount = state.loggedSets.size,
+        )
+        dao.finish(entity, sets)
+    }
+
+    suspend fun discard(id: Long) = dao.delete(id)
+
+    suspend fun lastPerformance(exerciseName: String): LastPerformance? =
+        dao.lastSetsFor(exerciseKey(exerciseName)).takeIf { it.isNotEmpty() }?.let(::LastPerformance)
+
+    fun progress(exerciseName: String): Flow<List<ExerciseBest>> = dao.observeProgress(exerciseKey(exerciseName))
+
+    private fun encode(state: WorkoutState) = json.encodeToString(WorkoutState.serializer(), state)
+
+    private fun WorkoutEntity.decodeState(): WorkoutState = json.decodeFromString(WorkoutState.serializer(), stateJson)
+
+    private fun WorkoutEntity.toActive() = ActiveWorkout(id, programId, decodeState())
+}
