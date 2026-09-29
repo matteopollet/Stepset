@@ -18,7 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,7 +46,7 @@ fun ProgramsScreen(onOpenProgram: (Long) -> Unit, onImport: () -> Unit) {
         title = stringResource(R.string.nav_programs),
         floatingActionButton = {
             if (!programs.isNullOrEmpty()) {
-                MediumExtendedFloatingActionButton(
+                ExtendedFloatingActionButton(
                     onClick = onImport,
                     icon = { Icon(Icons.Rounded.ContentPaste, contentDescription = null) },
                     text = { Text(stringResource(R.string.action_import)) },
@@ -63,9 +63,9 @@ fun ProgramsScreen(onOpenProgram: (Long) -> Unit, onImport: () -> Unit) {
                 modifier = Modifier.padding(padding),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = onImport, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.MediumContentPadding) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        Text(stringResource(R.string.action_import), style = MaterialTheme.typography.titleMedium)
+                    Button(onClick = onImport, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.LargeContentPadding) {
+                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
+                        Text(stringResource(R.string.action_import), style = MaterialTheme.typography.titleLarge)
                     }
                     FilledTonalButton(onClick = { viewModel.addExample(french, onOpenProgram) }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.action_try_example))
