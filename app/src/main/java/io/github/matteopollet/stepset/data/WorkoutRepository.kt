@@ -15,7 +15,7 @@ import kotlinx.serialization.json.Json
 
 data class ActiveWorkout(val id: Long, val programId: Long?, val state: WorkoutState)
 
-data class LastPerformance(val sets: List<PerformedSetEntity>)
+data class LastPerformance(val exerciseKey: String, val sets: List<PerformedSetEntity>)
 
 class WorkoutRepository(
     private val dao: WorkoutDao,
@@ -86,8 +86,10 @@ class WorkoutRepository(
 
     suspend fun discard(id: Long) = dao.delete(id)
 
-    suspend fun lastPerformance(exerciseName: String): LastPerformance? =
-        dao.lastSetsFor(exerciseKey(exerciseName)).takeIf { it.isNotEmpty() }?.let(::LastPerformance)
+    suspend fun lastPerformance(exerciseName: String): LastPerformance? {
+        val key = exerciseKey(exerciseName)
+        return dao.lastSetsFor(key).takeIf { it.isNotEmpty() }?.let { LastPerformance(key, it) }
+    }
 
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = dao.observeProgress(exerciseKey(exerciseName))
 

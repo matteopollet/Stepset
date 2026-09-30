@@ -7,8 +7,13 @@ import io.github.matteopollet.stepset.data.LastPerformance
 import io.github.matteopollet.stepset.data.Settings
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.WorkoutRepository
+import io.github.matteopollet.stepset.data.db.exerciseKey
+import io.github.matteopollet.stepset.domain.PastSet
+import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.completeSet
+import io.github.matteopollet.stepset.domain.suggestNext
+import io.github.matteopollet.stepset.domain.updateDraft
 import io.github.matteopollet.stepset.session.ActiveWorkoutController
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,6 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class SessionUi(
     val workout: ActiveWorkout?,
@@ -45,6 +51,27 @@ class SessionViewModel(
         lastTime,
     ) { workout, loaded, prefs, last -> SessionUi(workout, loaded, prefs, last) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUi(null, false, Settings(), null))
+
+    init {
+        // Progressive overload: when an exercise starts, seed its first working set's draft
+        // with the double-progression target so "Set done" logs the push by default.
+        viewModelScope.launch {
+            combine(controller.active, settings.settings, lastTime, ::Triple).collect { (active, prefs, last) ->
+                val run = active?.state?.current ?: return@collect
+                val plan = run.nextPlan
+                val untapped = run.draft == null && run.logged.none { it.type != SetType.Warmup }
+                if (!untapped || plan.type != SetType.Normal || plan.reps?.amrap == true ||
+                    run.needsLoad || last?.exerciseKey != exerciseKey(run.name)
+                ) {
+                    return@collect
+                }
+                val past = last!!.sets.filter { it.type != SetType.Warmup.name }.map { PastSet(it.reps, it.loadKg) }
+                suggestNext(plan.reps, past, prefs.unit)?.let { s ->
+                    controller.update { updateDraft(reps = s.reps, loadKg = s.loadKg, clearLoad = s.loadKg == null) }
+                }
+            }
+        }
+    }
 
     private var lastCompletedAtMs = 0L
 

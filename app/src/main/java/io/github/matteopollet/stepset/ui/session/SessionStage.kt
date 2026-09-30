@@ -61,10 +61,14 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import io.github.matteopollet.stepset.R
 import io.github.matteopollet.stepset.data.LastPerformance
+import io.github.matteopollet.stepset.data.db.exerciseKey
 import io.github.matteopollet.stepset.domain.ExerciseRun
+import io.github.matteopollet.stepset.domain.PastSet
 import io.github.matteopollet.stepset.domain.Rest
 import io.github.matteopollet.stepset.domain.RestPhase
+import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.suggestNext
 import io.github.matteopollet.stepset.ui.common.MorphShape
 import io.github.matteopollet.stepset.ui.common.formatClock
 import io.github.matteopollet.stepset.ui.common.formatLoad
@@ -128,6 +132,15 @@ private fun TargetView(
 ) {
     val draft = run.nextDraft
     val plan = run.nextPlan
+    // lastTime loads async and may still describe the previous exercise — guard on the key.
+    val last = lastTime?.takeIf { it.exerciseKey == exerciseKey(run.name) }
+    val suggestion = if (plan.type == SetType.Normal && last != null) {
+        last.sets.filter { it.type != SetType.Warmup.name }
+            .map { PastSet(it.reps, it.loadKg) }
+            .let { suggestNext(plan.reps, it, unit) }
+    } else {
+        null
+    }
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -175,9 +188,21 @@ private fun TargetView(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+        // When the proposed draft already is the suggestion it speaks for itself; otherwise
+        // (AMRAP, user override) name the target so the push stays visible.
+        if (suggestion != null && (suggestion.reps != draft.reps || suggestion.loadKg != draft.loadKg)) {
+            val label = suggestion.loadKg?.let { "${loadWithUnit(it, unit)} × ${suggestion.reps}" }
+                ?: "${suggestion.reps} ${stringResource(R.string.reps_short)}"
+            Text(
+                stringResource(R.string.session_target, label),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         Spacer(Modifier.height(24.dp))
         Text(
-            text = lastTime?.let { last ->
+            text = last?.let { last ->
                 stringResource(R.string.session_last_time, last.sets.joinToString("  ") { setLabel(it.reps, it.loadKg, unit) })
             } ?: stringResource(R.string.session_first_time),
             style = MaterialTheme.typography.bodyLarge,

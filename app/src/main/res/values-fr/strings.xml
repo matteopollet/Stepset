@@ -62,6 +62,7 @@
     <string name="session_set_n_done">Série %1$d faite</string>
     <string name="session_load_unknown">Charge ?</string>
     <string name="session_last_time">La dernière fois · %1$s</string>
+    <string name="session_target">Objectif · %1$s</string>
     <string name="session_first_time">Première fois sur cet exercice</string>
     <string name="session_up_next">Ensuite</string>
     <string name="session_replaces">Remplace %1$s</string>
