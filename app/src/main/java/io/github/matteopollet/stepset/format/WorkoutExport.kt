@@ -28,6 +28,16 @@ object WorkoutExport {
     fun exportJson(state: WorkoutState, unit: WeightUnit): String =
         json.encodeToString(WorkoutDocument.serializer(), state.toDocument(unit))
 
+    /** The whole history as one `stepset.history` document, newest workout first. */
+    fun exportHistoryJson(states: List<WorkoutState>, unit: WeightUnit): String =
+        json.encodeToString(
+            HistoryDocument.serializer(),
+            HistoryDocument(
+                unit = unit.name.lowercase(),
+                workouts = states.map { it.toDocument(unit) },
+            ),
+        )
+
     private fun WorkoutState.toDocument(unit: WeightUnit): WorkoutDocument {
         val endMs = finishedAtMs ?: loggedSets.maxOfOrNull { it.completedAtMs } ?: startedAtMs
         return WorkoutDocument(

@@ -169,3 +169,24 @@ Finished workouts share as a JSON document in the same vocabulary, so a workout 
 ### Performed set
 
 `reps` (integer, actual count), `load` (number in `unit`, omitted for bodyweight), `rir`, `type` as in `stepset.program`, plus `at`: ISO 8601 completion time — the gaps between sets are the real rests.
+
+## History export: `stepset.history`
+
+Sharing from the history screen wraps every finished workout in one document so an AI sees the full progression, not just the last session.
+
+```json
+{
+  "format": "stepset.history",
+  "version": 1,
+  "unit": "kg",
+  "workouts": [
+    { "format": "stepset.workout", "version": 1, "name": "Push", "...": "..." },
+    { "format": "stepset.workout", "version": 1, "name": "Pull", "...": "..." }
+  ]
+}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `unit` | string | `"kg"` or `"lb"`. Every nested workout uses the same unit. |
+| `workouts` | array | Full `stepset.workout` documents, newest first — each entry is a valid standalone share. |

@@ -106,4 +106,30 @@ class WorkoutExportTest {
         assertNull(pushdown["performed"]!!.jsonArray[0].jsonObject["load"])
         assertEquals(2, pushdown["performed"]!!.jsonArray.size)
     }
+
+    @Test
+    fun `history wraps full workout documents newest first`() {
+        var first = startWorkout("PPL", push, defaultRestSeconds = 90, nowMs = 0)
+        first = first.completeSet(1_000)
+        first = first.finish(2_000)
+        var second = startWorkout("PPL", push, defaultRestSeconds = 90, nowMs = 10_000)
+        second = second.completeSet(11_000)
+        second = second.finish(12_000)
+
+        val doc = Json.parseToJsonElement(
+            WorkoutExport.exportHistoryJson(listOf(second, first), WeightUnit.Kg),
+        ).jsonObject
+        assertEquals("stepset.history", doc["format"]!!.jsonPrimitive.content)
+        assertEquals(1, doc["version"]!!.jsonPrimitive.int)
+        assertEquals("kg", doc["unit"]!!.jsonPrimitive.content)
+
+        val workouts = doc["workouts"]!!.jsonArray
+        assertEquals(2, workouts.size)
+        // Each entry stays a standalone stepset.workout document.
+        val latest = workouts[0].jsonObject
+        assertEquals("stepset.workout", latest["format"]!!.jsonPrimitive.content)
+        assertEquals(1, latest["version"]!!.jsonPrimitive.int)
+        assertEquals(2, latest["duration"]!!.jsonPrimitive.int)
+        assertEquals(1, latest["exercises"]!!.jsonArray[0].jsonObject["performed"]!!.jsonArray.size)
+    }
 }

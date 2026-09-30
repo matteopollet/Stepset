@@ -38,6 +38,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM workouts WHERE finishedAtMs IS NOT NULL ORDER BY finishedAtMs DESC")
     fun observeFinished(): Flow<List<WorkoutEntity>>
 
+    @Query("SELECT * FROM workouts WHERE finishedAtMs IS NOT NULL ORDER BY finishedAtMs DESC")
+    suspend fun finished(): List<WorkoutEntity>
+
     @Query("SELECT * FROM workouts WHERE id = :id")
     fun observe(id: Long): Flow<WorkoutEntity?>
 

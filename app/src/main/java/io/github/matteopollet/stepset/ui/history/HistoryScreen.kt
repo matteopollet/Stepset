@@ -5,15 +5,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import android.content.Intent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,6 +32,7 @@ import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.formatDuration
 import io.github.matteopollet.stepset.ui.common.formatVolume
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -36,8 +43,30 @@ fun HistoryScreen(onOpenWorkout: (Long) -> Unit) {
     val viewModel = stepsetViewModel { HistoryViewModel(it.workouts, it.settings) }
     val history by viewModel.history.collectAsStateWithLifecycle()
     val unit by viewModel.unit.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    StepsetScaffold(title = stringResource(R.string.nav_history)) { padding ->
+    StepsetScaffold(
+        title = stringResource(R.string.nav_history),
+        actions = {
+            val shareTitle = stringResource(R.string.share_history)
+            val historyTitle = stringResource(R.string.nav_history)
+            IconButton(
+                enabled = !history.isNullOrEmpty(),
+                onClick = {
+                    scope.launch {
+                        val send = Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, historyTitle)
+                            .putExtra(Intent.EXTRA_TEXT, viewModel.exportJson())
+                        context.startActivity(Intent.createChooser(send, shareTitle))
+                    }
+                },
+            ) {
+                Icon(Icons.Rounded.Share, contentDescription = shareTitle)
+            }
+        },
+    ) { padding ->
         val workouts = history ?: return@StepsetScaffold
         if (workouts.isEmpty()) {
             EmptyState(

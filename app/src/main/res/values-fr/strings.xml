@@ -151,6 +151,7 @@
     <string name="history_timeline_hint">Chaque bloc dure le temps réel de l\'exercice ; les espaces sont le repos.</string>
     <string name="history_progress">Progression sur %1$s</string>
     <string name="share_workout">Partager la séance</string>
+    <string name="share_history">Partager l\'historique</string>
     <string name="delete_workout">Supprimer la séance</string>
     <string name="delete_workout_title">Supprimer cette séance ?</string>
     <string name="delete_workout_body">Elle sera retirée de ton historique et de ta progression.</string>

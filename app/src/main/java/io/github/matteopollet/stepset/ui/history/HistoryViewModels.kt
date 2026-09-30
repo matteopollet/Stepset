@@ -8,18 +8,24 @@ import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.data.db.WorkoutEntity
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.format.WorkoutExport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class HistoryViewModel(workouts: WorkoutRepository, settings: SettingsRepository) : ViewModel() {
+class HistoryViewModel(
+    private val workouts: WorkoutRepository,
+    settings: SettingsRepository,
+) : ViewModel() {
     val history: StateFlow<List<WorkoutEntity>?> = workouts.history
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
+
+    suspend fun exportJson(): String = WorkoutExport.exportHistoryJson(workouts.finishedStates(), unit.value)
 }
 
 class WorkoutDetailViewModel(

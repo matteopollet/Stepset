@@ -29,6 +29,9 @@ class WorkoutRepository(
 
     fun observe(id: Long): Flow<WorkoutState?> = dao.observe(id).map { it?.decodeState() }
 
+    /** Decoded states of every finished workout, newest first — for the history export. */
+    suspend fun finishedStates(): List<WorkoutState> = dao.finished().map { it.decodeState() }
+
     suspend fun start(programId: Long?, programName: String?, session: SessionPlan, defaultRestSeconds: Int): Long {
         val state = startWorkout(programName, session, defaultRestSeconds, clock())
         return dao.insert(

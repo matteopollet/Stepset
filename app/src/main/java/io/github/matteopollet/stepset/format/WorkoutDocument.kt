@@ -23,6 +23,21 @@ internal data class WorkoutDocument(
     val exercises: List<WorkoutExerciseDocument>,
 )
 
+/**
+ * Wire representation of the whole workout history — `stepset.history`.
+ *
+ * `workouts` holds full `stepset.workout` documents (newest first), so each entry
+ * stays a valid standalone share and an AI sees per-session details plus the
+ * progression across sessions.
+ */
+@Serializable
+internal data class HistoryDocument(
+    val format: String = HISTORY_FORMAT_ID,
+    val version: Int = HISTORY_FORMAT_VERSION,
+    val unit: String,
+    val workouts: List<WorkoutDocument>,
+)
+
 @Serializable
 internal data class WorkoutExerciseDocument(
     val name: String,
@@ -46,3 +61,5 @@ internal data class PerformedSetDocument(
 
 internal const val WORKOUT_FORMAT_ID = "stepset.workout"
 internal const val WORKOUT_FORMAT_VERSION = 1
+internal const val HISTORY_FORMAT_ID = "stepset.history"
+internal const val HISTORY_FORMAT_VERSION = 1
