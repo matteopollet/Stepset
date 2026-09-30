@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -43,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -186,6 +184,11 @@ fun SessionScreen(
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.next_title)) },
+                                leadingIcon = { Icon(Icons.Rounded.SwapVert, null) },
+                                onClick = { menuOpen = false; sheet = SessionSheet.Next },
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.session_finish)) },
                                 leadingIcon = { Icon(Icons.Rounded.Check, null) },
                                 onClick = { menuOpen = false; finish() },
@@ -254,8 +257,6 @@ fun SessionScreen(
                     },
                 )
             }
-
-            UpNextRow(state, unit, onClick = { sheet = SessionSheet.Next })
 
             if (current == null) {
                 Button(
@@ -475,39 +476,4 @@ private fun LoggedSetCorrection(
     }
 }
 
-@Composable
-private fun UpNextRow(state: WorkoutState, unit: WeightUnit, onClick: () -> Unit) {
-    val next = state.upNext
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.session_up_next),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    next?.name ?: stringResource(R.string.session_up_next_none),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                next?.let {
-                    Text(
-                        planSummary(it.planned, unit),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.next_title))
-        }
-    }
-}
+

@@ -64,7 +64,6 @@
     <string name="session_last_time">La dernière fois · %1$s</string>
     <string name="session_first_time">Première fois sur cet exercice</string>
     <string name="session_up_next">Ensuite</string>
-    <string name="session_up_next_none">Plus rien après celui-ci</string>
     <string name="session_replaces">Remplace %1$s</string>
     <string name="session_all_done_title">Tous les exercices sont faits</string>
     <string name="session_all_done_body">Ajoute une série ou un exercice depuis « La suite », ou termine pour enregistrer la séance.</string>

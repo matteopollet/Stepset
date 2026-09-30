@@ -63,7 +63,6 @@
     <string name="session_last_time">Last time · %1$s</string>
     <string name="session_first_time">First time on this exercise</string>
     <string name="session_up_next">Up next</string>
-    <string name="session_up_next_none">Nothing left after this</string>
     <string name="session_replaces">Replaces %1$s</string>
     <string name="session_all_done_title">Every exercise is done</string>
     <string name="session_all_done_body">Add a set or an exercise from “What\'s next”, or finish to save the workout.</string>
