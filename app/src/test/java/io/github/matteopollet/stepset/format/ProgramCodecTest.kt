@@ -120,6 +120,31 @@ class ProgramCodecTest {
     }
 
     @Test
+    fun `decodes loadStep in the document unit`() {
+        val program = decodeOk(
+            """
+            {"name": "P", "sessions": [{"name": "A", "exercises": [
+              {"name": "Raise", "sets": 1, "loadStep": 1.25},
+              {"name": "Squat", "sets": 1},
+              {"name": "Pull-up", "sets": 1, "loadStep": 0}
+            ]}]}
+            """,
+        )
+        val exercises = program.sessions.single().exercises
+        assertEquals(1.25, exercises[0].loadStepKg!!, 0.0)
+        assertNull(exercises[1].loadStepKg)
+        assertEquals(0.0, exercises[2].loadStepKg!!, 0.0)
+    }
+
+    @Test
+    fun `converts loadStep from pounds`() {
+        val program = decodeOk(
+            """{"name": "P", "unit": "lb", "sessions": [{"name": "A", "exercises": [{"name": "Raise", "sets": 1, "loadStep": 2}]}]}""",
+        )
+        assertEquals(WeightUnit.Lb.toKg(2.0), program.sessions[0].exercises[0].loadStepKg!!, 1e-9)
+    }
+
+    @Test
     fun `reports errors`() {
         assertEquals(DecodeResult.Failure(DecodeError.NotJson), ProgramCodec.decode("4x12 bench press"))
         assertEquals(
@@ -139,7 +164,7 @@ class ProgramCodecTest {
             """
             {"name": "PPL", "sessions": [
               {"name": "Push", "exercises": [
-                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause", "instructions": ["Tuck blades", "Bar to chest"]},
+                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause", "instructions": ["Tuck blades", "Bar to chest"], "loadStep": 1.25},
                 {"name": "Dips", "sets": [{"reps": 12}, {"reps": "10+", "type": "drop"}]}
               ]},
               {"name": "Pull", "exercises": [{"name": "Row", "sets": 3, "reps": 10, "load": 60}]}
@@ -151,7 +176,11 @@ class ProgramCodecTest {
             assertEquals(original.sessions.map { it.name }, reencoded.sessions.map { it.name })
             original.sessions.flatMap { it.exercises }.zip(reencoded.sessions.flatMap { it.exercises })
                 .forEach { (a, b) ->
-                    assertEquals(a.copy(sets = emptyList()), b.copy(sets = emptyList()))
+                    assertEquals(
+                        a.copy(sets = emptyList(), loadStepKg = null),
+                        b.copy(sets = emptyList(), loadStepKg = null),
+                    )
+                    assertEquals(a.loadStepKg ?: 0.0, b.loadStepKg ?: 0.0, 0.01)
                     assertEquals(a.sets.map { it.copy(loadKg = null) }, b.sets.map { it.copy(loadKg = null) })
                     a.sets.zip(b.sets).forEach { (x, y) ->
                         assertEquals(x.loadKg ?: 0.0, y.loadKg ?: 0.0, 0.01)

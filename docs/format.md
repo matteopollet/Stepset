@@ -78,6 +78,7 @@ A small, portable JSON format for strength-training programs. Stepset imports it
 | `rest` | Rest | no | Rest after each set. |
 | `notes` | string | no | |
 | `instructions` | string or array of strings | no | How to perform the exercise: a few short cues, one per line. An array joins into lines. |
+| `loadStep` | number | no | Load increment for progression suggestions, in `unit`. Pick it per exercise — big lifts around `2.5` kg, small isolations `1`–`1.25` kg, `0` to keep progressing through reps only (e.g. bodyweight). Defaults to `2.5` kg / `5` lb. |
 
 ### Set
 
@@ -163,6 +164,7 @@ Finished workouts share as a JSON document in the same vocabulary, so a workout 
 | `rest` | integer | Planned rest between sets, seconds. |
 | `notes` | string | |
 | `instructions` | string | How-to cues from the program, one per line. Absent when the exercise was swapped (`replaced`). |
+| `loadStep` | number | Progression step from the program, in `unit`. |
 | `planned` | array of Set | Same Set shape as `stepset.program` (`reps` may be a range or `"AMRAP"`). |
 | `performed` | array of Performed set | What was actually done, in order. |
 

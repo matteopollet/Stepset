@@ -136,6 +136,7 @@ object ProgramCodec {
             restSeconds = parseRest(rest),
             notes = notes?.trim()?.ifEmpty { null },
             instructions = parseInstructions(instructions),
+            loadStepKg = loadStep?.let { unit.toKg(it).coerceAtLeast(0.0) },
         )
     }
 
@@ -226,6 +227,7 @@ object ProgramCodec {
                 rest = rest,
                 notes = notes,
                 instructions = instructions?.let(::JsonPrimitive),
+                loadStep = loadStepKg?.let { unit.fromKg(it).roundTo2() },
             )
         } else {
             ExerciseDocument(
@@ -234,6 +236,7 @@ object ProgramCodec {
                 rest = rest,
                 notes = notes,
                 instructions = instructions?.let(::JsonPrimitive),
+                loadStep = loadStepKg?.let { unit.fromKg(it).roundTo2() },
             )
         }
     }

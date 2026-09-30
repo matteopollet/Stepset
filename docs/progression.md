@@ -13,17 +13,19 @@ the top is reached everywhere, raise the load:
 | Situation | Suggestion |
 |---|---|
 | Planned range (e.g. 10–12), some sets below the top | Same load, `lastFirstSet.reps + 1`, capped at `max` |
-| All working sets reached the top of the range | `+2.5 kg` / `+5 lb`, reps restart at `min` |
-| Fixed target (e.g. 10) reached on all sets | `+2.5 kg` / `+5 lb`, same reps |
+| All working sets reached the top of the range | `+loadStep`, reps restart at `min` |
+| Fixed target (e.g. 10) reached on all sets | `+loadStep`, same reps |
 | AMRAP | `last + 1` rep, same load |
 | No planned rep target | `last + 1` rep, same load |
-| Bodyweight, top of range reached | `max + 1` reps (load can't move) |
+| Bodyweight or `loadStep: 0`, top of range reached | `max + 1` reps (load can't or shouldn't move) |
 | No history for the exercise | No suggestion |
 
 - "Last time" means the previous **finished** workout; warm-up sets are excluded, and the
   first working set is the reference.
-- The load step is the smallest common plate increment: 2.5 kg, or 5 lb rounded to whole
-  pounds when the app is in pounds.
+- The load step is per exercise: the program's `loadStep` field (see `docs/format.md`),
+  carried into the workout on `ExerciseRun.loadStepKg`. When absent it falls back to the
+  smallest common plate increment — 2.5 kg, or 5 lb rounded to whole pounds. Set it to
+  `0` to keep that exercise progressing through reps only.
 - The suggestion is computed against *what was done*, not what was planned.
 
 ## How it surfaces in the workout

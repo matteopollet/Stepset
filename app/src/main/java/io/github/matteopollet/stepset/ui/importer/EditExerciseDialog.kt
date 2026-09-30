@@ -50,6 +50,7 @@ fun EditExerciseDialog(
         mutableStateOf(first.reps?.let { if (it.amrap) "AMRAP" else if (it.isRange) "${it.min}-${it.max}" else "${it.min}" } ?: "")
     }
     var load by rememberSaveable { mutableStateOf(first.loadKg?.let { formatLoad(it, unit) } ?: "") }
+    var loadStep by rememberSaveable { mutableStateOf(exercise.loadStepKg?.let { formatLoad(it, unit) } ?: "") }
     var rest by rememberSaveable { mutableStateOf(exercise.restSeconds?.toString() ?: "") }
     var instructions by rememberSaveable { mutableStateOf(exercise.instructions ?: "") }
     val repsValid = reps.isBlank() || runCatching { ProgramCodec.parseReps(JsonPrimitive(reps)) }.isSuccess
@@ -80,6 +81,7 @@ fun EditExerciseDialog(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     NumberField(load, { load = it }, stringResource(R.string.load_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
+                    NumberField(loadStep, { loadStep = it }, stringResource(R.string.load_step_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
                     NumberField(rest, { rest = it }, stringResource(R.string.rest_label), Modifier.weight(1f))
                 }
                 OutlinedTextField(
@@ -111,6 +113,7 @@ fun EditExerciseDialog(
                             sets = exercise.sets.filter { it.type == SetType.Warmup } + updatedWorking,
                             restSeconds = rest.toIntOrNull(),
                             instructions = instructions.trim().ifEmpty { null },
+                            loadStepKg = loadStep.toDoubleOrNull()?.let { unit.toKg(it).coerceAtLeast(0.0) },
                         ),
                     )
                 },

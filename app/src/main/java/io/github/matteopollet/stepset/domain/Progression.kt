@@ -13,24 +13,33 @@ data class Progression(val reps: Int, val loadKg: Double?)
  * working set has reached the top, raise the load by the smallest plate step and restart
  * at the bottom. `lastSets` holds the previous workout's working sets — warm-ups excluded.
  */
-fun suggestNext(target: RepTarget?, lastSets: List<PastSet>, unit: WeightUnit): Progression? {
+fun suggestNext(
+    target: RepTarget?,
+    lastSets: List<PastSet>,
+    unit: WeightUnit,
+    loadStepKg: Double? = null,
+): Progression? {
     val first = lastSets.firstOrNull() ?: return null
     return when {
         target == null || target.amrap -> Progression(first.reps + 1, first.loadKg)
         lastSets.all { it.reps >= target.max } -> when {
-            first.loadKg != null -> Progression(
+            // A step of 0 or a bodyweight set leaves only the rep lever.
+            loadStepKg == 0.0 || first.loadKg == null -> Progression(target.max + 1, first.loadKg)
+            else -> Progression(
                 reps = if (target.isRange) target.min else target.max,
-                loadKg = bump(first.loadKg, unit),
+                loadKg = bump(first.loadKg, unit, loadStepKg),
             )
-            // Bodyweight: the only lever left is one more rep.
-            else -> Progression(target.max + 1, null)
         }
         else -> Progression(minOf(first.reps + 1, target.max), first.loadKg)
     }
 }
 
-/** The smallest load increase worth prescribing: 2.5 kg, or 5 lb rounded to whole pounds. */
-private fun bump(loadKg: Double, unit: WeightUnit): Double = when (unit) {
-    WeightUnit.Kg -> loadKg + 2.5
-    WeightUnit.Lb -> unit.toKg((unit.fromKg(loadKg) + 5).roundToInt().toDouble())
+/**
+ * The exercise's own step, or the smallest increase worth prescribing by default:
+ * 2.5 kg, or 5 lb rounded to whole pounds.
+ */
+private fun bump(loadKg: Double, unit: WeightUnit, stepKg: Double?): Double = when {
+    stepKg != null -> loadKg + stepKg
+    unit == WeightUnit.Kg -> loadKg + 2.5
+    else -> unit.toKg((unit.fromKg(loadKg) + 5).roundToInt().toDouble())
 }

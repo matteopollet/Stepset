@@ -46,6 +46,7 @@ internal data class WorkoutExerciseDocument(
     val rest: Int? = null,
     val notes: String? = null,
     val instructions: String? = null,
+    val loadStep: Double? = null,
     val planned: List<SetDocument>? = null,
     val performed: List<PerformedSetDocument> = emptyList(),
 )

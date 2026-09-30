@@ -26,6 +26,8 @@ data class ExercisePlan(
     val restSeconds: Int? = null,
     val notes: String? = null,
     val instructions: String? = null,
+    /** Load increment for progression suggestions, in kg; `0` disables load bumps. */
+    val loadStepKg: Double? = null,
 )
 
 @Serializable

@@ -20,6 +20,7 @@ fun startWorkout(
             restSeconds = plan.restSeconds ?: defaultRestSeconds,
             notes = plan.notes,
             instructions = plan.instructions,
+            loadStepKg = plan.loadStepKg,
         )
     }
     return WorkoutState(
@@ -145,6 +146,7 @@ fun WorkoutState.swapExercise(exerciseId: Long, newName: String): WorkoutState =
         replacedName = run.replacedName ?: run.name,
         planned = run.planned.map { it.copy(loadKg = null) },
         instructions = null,
+        loadStepKg = null,
         draft = null,
     )
 }

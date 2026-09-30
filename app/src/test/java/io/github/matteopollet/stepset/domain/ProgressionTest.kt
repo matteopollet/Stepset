@@ -38,6 +38,27 @@ class ProgressionTest {
     }
 
     @Test
+    fun `a custom step raises the load by exactly that much`() {
+        val s = suggestNext(range, last(12, 12, 12), WeightUnit.Kg, loadStepKg = 1.25)!!
+        assertEquals(10, s.reps)
+        assertEquals(81.25, s.loadKg!!, 0.001)
+    }
+
+    @Test
+    fun `a custom step is applied in pounds too`() {
+        // A 2 lb step: 176.4 lb -> 178.4 lb, stored in kg.
+        val s = suggestNext(range, last(12, 12), WeightUnit.Lb, loadStepKg = WeightUnit.Lb.toKg(2.0))!!
+        assertEquals(178.4, WeightUnit.Lb.fromKg(s.loadKg!!), 0.1)
+    }
+
+    @Test
+    fun `a zero step keeps progressing through reps`() {
+        val s = suggestNext(range, last(12, 12, 12), WeightUnit.Kg, loadStepKg = 0.0)!!
+        assertEquals(13, s.reps)
+        assertEquals(80.0, s.loadKg!!, 0.0)
+    }
+
+    @Test
     fun `amrap and missing targets just ask for one more rep`() {
         assertEquals(13, suggestNext(RepTarget.amrap(), last(12, 11), WeightUnit.Kg)!!.reps)
         assertEquals(13, suggestNext(null, last(12), WeightUnit.Kg)!!.reps)

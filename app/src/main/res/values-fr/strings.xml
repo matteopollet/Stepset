@@ -105,8 +105,9 @@
     <string name="exercise_name">Nom de l\'exercice</string>
     <string name="sets_label">Séries</string>
     <string name="reps_label">Reps</string>
-    <string name="rest_label">Repos (secondes)</string>
+    <string name="rest_label">Repos (s)</string>
     <string name="load_label">Charge (%1$s)</string>
+    <string name="load_step_label">Pas (%1$s)</string>
     <string name="exercise_info">Infos sur l\'exercice</string>
     <string name="exercise_how_to">Comment le faire</string>
     <string name="exercise_notes">Notes</string>
@@ -143,7 +144,7 @@
     <string name="session_name">Nom de la séance</string>
     <string name="edit_exercise">Modifier l\'exercice</string>
     <string name="remove_exercise">Retirer l\'exercice</string>
-    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convertis le programme d\'entraînement ci-dessous (ou crée-en un à partir de mes objectifs) en JSON, exactement dans ce format. Réponds uniquement avec le JSON.\n\nRègles :\n- "unit" vaut "kg" ou "lb".\n- "sets" est soit un nombre de séries identiques, soit une liste d\'objets série quand elles diffèrent.\n- "reps" est un nombre, une plage comme "8-10", ou "AMRAP".\n- "rest" est en secondes. "rir" et "rpe" sont facultatifs.\n- Le "type" d\'une série peut être "warmup", "drop" ou "failure".\n- "instructions" décrit comment exécuter l\'exercice : 2 à 4 consignes courtes, une par ligne. Mets-le pour chaque exercice.\n- Garde des noms d\'exercices courts et clairs, en français.\n\nExemple :\n%1$s\n\nMon programme ou mes objectifs :\n</string>
+    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convertis le programme d\'entraînement ci-dessous (ou crée-en un à partir de mes objectifs) en JSON, exactement dans ce format. Réponds uniquement avec le JSON.\n\nRègles :\n- "unit" vaut "kg" ou "lb".\n- "sets" est soit un nombre de séries identiques, soit une liste d\'objets série quand elles diffèrent.\n- "reps" est un nombre, une plage comme "8-10", ou "AMRAP".\n- "rest" est en secondes. "rir" et "rpe" sont facultatifs.\n- Le "type" d\'une série peut être "warmup", "drop" ou "failure".\n- "instructions" décrit comment exécuter l\'exercice : 2 à 4 consignes courtes, une par ligne. Mets-le pour chaque exercice.\n- "loadStep" (facultatif) est l\'incrément de charge utilisé pour suggérer la progression, dans l\'unité du document. Il dépend de l\'exercice : environ 2,5 pour les gros mouvements à la barre, 1 à 1,25 pour l\'isolation ou les épaules, 0 au poids du corps (la progression passe alors par les reps). Ne mets pas 2,5 partout.\n- Garde des noms d\'exercices courts et clairs, en français.\n\nExemple :\n%1$s\n\nMon programme ou mes objectifs :\n</string>
 
     <!-- History -->
     <string name="history_empty_title">Aucune séance pour l\'instant</string>
