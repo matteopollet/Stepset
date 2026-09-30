@@ -149,6 +149,7 @@
     <string name="history_timeline">Timeline</string>
     <string name="history_timeline_hint">Each block is as long as the time it took; gaps are rest.</string>
     <string name="history_progress">Progress on %1$s</string>
+    <string name="share_workout">Share workout</string>
     <string name="delete_workout">Delete workout</string>
     <string name="delete_workout_title">Delete this workout?</string>
     <string name="delete_workout_body">It will be removed from your history and progression.</string>

@@ -1,5 +1,6 @@
 package io.github.matteopollet.stepset.ui.history
 
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -44,6 +47,7 @@ import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.format.WorkoutExport
 import io.github.matteopollet.stepset.ui.common.SectionHeader
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.formatDuration
@@ -64,6 +68,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     val viewModel = stepsetViewModel(key = "workout-$workoutId") { WorkoutDetailViewModel(workoutId, it.workouts, it.settings) }
     val workout by viewModel.workout.collectAsStateWithLifecycle()
     val unit by viewModel.unit.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
     var progressFor by remember { mutableStateOf<String?>(null) }
@@ -79,6 +84,16 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
         subtitle = date,
         onBack = onBack,
         actions = {
+            val shareTitle = stringResource(R.string.share_workout)
+            IconButton(onClick = {
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, state.sessionName)
+                    .putExtra(Intent.EXTRA_TEXT, WorkoutExport.shareText(state, unit))
+                context.startActivity(Intent.createChooser(send, shareTitle))
+            }) {
+                Icon(Icons.Rounded.Share, contentDescription = shareTitle)
+            }
             IconButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete_workout))
             }
