@@ -247,6 +247,7 @@ fun SessionScreen(
                     run = run,
                     set = set,
                     unit = unit,
+                    otherExercise = run.id != state.currentId,
                     onReps = { reps -> viewModel.update { editSet(run.id, set.id, reps = reps) } },
                     onEdit = { openNumpad(NumpadField.Load, NumpadTarget.Logged(run.id, set.id)) },
                     onUndo = {
@@ -430,6 +431,7 @@ private fun LoggedSetCorrection(
     run: ExerciseRun,
     set: LoggedSet,
     unit: WeightUnit,
+    otherExercise: Boolean,
     onReps: (Int) -> Unit,
     onEdit: () -> Unit,
     onUndo: () -> Unit,
@@ -442,8 +444,15 @@ private fun LoggedSetCorrection(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(
-                    stringResource(R.string.logged_set, index + 1) + " · " + loadWithUnit(set.loadKg, unit) + " × " + set.reps,
+                    listOfNotNull(
+                        // The set may belong to the exercise we just left: name it then.
+                        run.name.takeIf { otherExercise },
+                        stringResource(R.string.logged_set, index + 1),
+                        loadWithUnit(set.loadKg, unit) + " × " + set.reps,
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     stringResource(R.string.logged_reps_hint),
