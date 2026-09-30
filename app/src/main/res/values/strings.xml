@@ -82,6 +82,7 @@
     <string name="logged_set" tools:ignore="PluralsCandidate">Set %1$d logged</string>
     <string name="logged_reps_hint">Did fewer or more? Tap the reps you did.</string>
     <string name="logged_set_deleted">Set removed</string>
+    <string name="delete_set_title">Delete this set?</string>
 
     <!-- What's next sheet -->
     <string name="next_title">What\'s next</string>

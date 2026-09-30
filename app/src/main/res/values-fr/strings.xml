@@ -83,6 +83,7 @@
     <string name="logged_set" tools:ignore="PluralsCandidate">Série %1$d enregistrée</string>
     <string name="logged_reps_hint">Moins ou plus ? Touche les reps faites.</string>
     <string name="logged_set_deleted">Série supprimée</string>
+    <string name="delete_set_title">Supprimer cette série ?</string>
 
     <!-- What's next sheet -->
     <string name="next_title">La suite</string>

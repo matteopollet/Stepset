@@ -135,6 +135,7 @@ fun SessionScreen(
 
     var sheet by rememberSaveable { mutableStateOf<SessionSheet?>(null) }
     var numpad by remember { mutableStateOf<NumpadRequest?>(null) }
+    var deleteTarget by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet>?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
 
     fun finish() {
@@ -250,12 +251,7 @@ fun SessionScreen(
                     otherExercise = run.id != state.currentId,
                     onReps = { reps -> viewModel.update { editSet(run.id, set.id, reps = reps) } },
                     onEdit = { openNumpad(NumpadField.Load, NumpadTarget.Logged(run.id, set.id)) },
-                    onUndo = {
-                        viewModel.update { deleteSet(run.id, set.id) }
-                        scope.launch {
-                            snackbar.showSnackbar(setDeleted)
-                        }
-                    },
+                    onUndo = { deleteTarget = run to set },
                 )
             }
 
@@ -348,6 +344,29 @@ fun SessionScreen(
             dismissButton = { TextButton(onClick = { sheet = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
         null -> Unit
+    }
+
+    deleteTarget?.let { (run, set) ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.delete_set_title)) },
+            text = {
+                Text(
+                    run.name + " · " + stringResource(R.string.logged_set, run.logged.indexOf(set) + 1) +
+                        " · " + loadWithUnit(set.loadKg, unit) + " × " + set.reps,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.update { deleteSet(run.id, set.id) }
+                    deleteTarget = null
+                    scope.launch { snackbar.showSnackbar(setDeleted) }
+                }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 
     numpad?.let { request ->
