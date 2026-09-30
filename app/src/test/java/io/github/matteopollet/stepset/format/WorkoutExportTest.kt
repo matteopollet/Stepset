@@ -12,8 +12,15 @@ import io.github.matteopollet.stepset.domain.finish
 import io.github.matteopollet.stepset.domain.startWorkout
 import io.github.matteopollet.stepset.domain.swapExercise
 import io.github.matteopollet.stepset.domain.updateDraft
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,44 +35,75 @@ class WorkoutExportTest {
                     List(3) { SetPlan(RepTarget(8, 10), 80.0, rir = 2) },
                 restSeconds = 150,
                 notes = "Feet flat",
+                instructions = "Brace, touch chest, press",
             ),
             ExercisePlan("Dips", List(3) { SetPlan(RepTarget.amrap()) }),
         ),
     )
 
+    private fun export(state: io.github.matteopollet.stepset.domain.WorkoutState, unit: WeightUnit): JsonObject =
+        Json.parseToJsonElement(WorkoutExport.exportJson(state, unit)).jsonObject
+
     @Test
-    fun `shares the plan against what was done`() {
+    fun `exports the plan and what was done in the shared format`() {
         var state = startWorkout("PPL", push, defaultRestSeconds = 90, nowMs = 0)
         repeat(4) { state = state.completeSet(1_000L * (it + 1)) }
         val last = state.exercise(1)!!.logged.last()
         state = state.editSet(1, last.id, reps = 9)
         state = state.finish(60L * 60 * 1000)
 
-        val text = WorkoutExport.shareText(state, WeightUnit.Kg)
-        val lines = text.lines()
+        val doc = export(state, WeightUnit.Kg)
+        assertEquals("stepset.workout", doc["format"]!!.jsonPrimitive.content)
+        assertEquals(1, doc["version"]!!.jsonPrimitive.int)
+        assertEquals("Push", doc["name"]!!.jsonPrimitive.content)
+        assertEquals("PPL", doc["program"]!!.jsonPrimitive.content)
+        assertEquals("kg", doc["unit"]!!.jsonPrimitive.content)
+        assertEquals(3600, doc["duration"]!!.jsonPrimitive.int)
+        assertEquals(2320.0, doc["volume"]!!.jsonPrimitive.content.toDouble(), 0.0)
 
-        assertTrue(lines[0].startsWith("Push · PPL"))
-        assertTrue(lines[1].contains("1 h 00"))
-        assertTrue(lines[1].contains("4 sets"))
-        assertTrue(text.contains("Bench press — planned: 3 × 8–10 · 80 kg · RIR 2 (+1 warm-up) — rest: 150 s"))
-        assertTrue(text.contains("1. 40 kg × 10 · warm-up"))
-        assertTrue(text.contains("4. 80 kg × 9 · RIR 2"))
-        assertTrue(text.contains("notes: Feet flat"))
-        assertTrue(text.contains("Skipped: Dips"))
+        val bench = doc["exercises"]!!.jsonArray[0].jsonObject
+        assertEquals("Bench press", bench["name"]!!.jsonPrimitive.content)
+        assertEquals(150, bench["rest"]!!.jsonPrimitive.int)
+        assertEquals("Feet flat", bench["notes"]!!.jsonPrimitive.content)
+        assertEquals("Brace, touch chest, press", bench["instructions"]!!.jsonPrimitive.content)
+        // Planned sets use the program format's shape.
+        val planned = bench["planned"]!!.jsonArray
+        assertEquals(4, planned.size)
+        assertEquals("warmup", planned[0].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("8-10", planned[1].jsonObject["reps"]!!.jsonPrimitive.content)
+        // Performed sets record the actual reps and the completion time.
+        val performed = bench["performed"]!!.jsonArray
+        assertEquals(4, performed.size)
+        assertEquals(10, performed[0].jsonObject["reps"]!!.jsonPrimitive.int)
+        assertEquals(9, performed[3].jsonObject["reps"]!!.jsonPrimitive.int)
+        assertEquals("warmup", performed[0].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals(2, performed[3].jsonObject["rir"]!!.jsonPrimitive.int)
+        assertTrue(performed[3].jsonObject["at"]!!.jsonPrimitive.content.contains("T"))
+
+        val dips = doc["exercises"]!!.jsonArray[1].jsonObject
+        assertEquals(true, dips["skipped"]!!.jsonPrimitive.boolean)
+        assertTrue(dips["performed"]!!.jsonArray.isEmpty())
     }
 
     @Test
-    fun `marks swapped exercises and bodyweight sets`() {
+    fun `marks swapped exercises and converts loads to the display unit`() {
         var state = startWorkout(null, push, defaultRestSeconds = 90, nowMs = 0)
         repeat(4) { state = state.completeSet(1_000L * (it + 1)) }
         state = state.swapExercise(2, "Triceps pushdown").updateDraft(reps = 10)
         repeat(2) { state = state.completeSet(10_000L * (it + 1)) }
         state = state.finish(20_000)
 
-        val text = WorkoutExport.shareText(state, WeightUnit.Lb)
-        assertTrue(text.contains("4. 176.4 lb × 10"))
-        assertTrue(text.contains("Triceps pushdown (was: Dips)"))
-        assertTrue(text.contains("BW × 10"))
-        assertFalse(text.contains("Skipped"))
+        val doc = export(state, WeightUnit.Lb)
+        assertEquals("lb", doc["unit"]!!.jsonPrimitive.content)
+
+        val bench = doc["exercises"]!!.jsonArray[0].jsonObject
+        assertEquals(176.37, bench["performed"]!!.jsonArray[3].jsonObject["load"]!!.jsonPrimitive.content.toDouble(), 0.01)
+
+        val pushdown = doc["exercises"]!!.jsonArray[1].jsonObject
+        assertEquals("Triceps pushdown", pushdown["name"]!!.jsonPrimitive.content)
+        assertEquals("Dips", pushdown["replaced"]!!.jsonPrimitive.content)
+        // Bodyweight sets omit "load", like the program format.
+        assertNull(pushdown["performed"]!!.jsonArray[0].jsonObject["load"])
+        assertEquals(2, pushdown["performed"]!!.jsonArray.size)
     }
 }

@@ -49,6 +49,7 @@ object ProgramCodec {
         allowComments = true
         coerceInputValues = true
         explicitNulls = false
+        encodeDefaults = true
         prettyPrint = true
         prettyPrintIndent = "  "
     }
@@ -236,6 +237,9 @@ object ProgramCodec {
             )
         }
     }
+
+    /** One planned set in the shared wire shape — also used by the workout export. */
+    internal fun encodeSet(plan: SetPlan, unit: WeightUnit): SetDocument = plan.toDocument(unit)
 
     private fun SetPlan.toDocument(unit: WeightUnit) = SetDocument(
         reps = reps?.toJson(),

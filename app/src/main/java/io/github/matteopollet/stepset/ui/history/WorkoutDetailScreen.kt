@@ -89,7 +89,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_SUBJECT, state.sessionName)
-                    .putExtra(Intent.EXTRA_TEXT, WorkoutExport.shareText(state, unit))
+                    .putExtra(Intent.EXTRA_TEXT, WorkoutExport.exportJson(state, unit))
                 context.startActivity(Intent.createChooser(send, shareTitle))
             }) {
                 Icon(Icons.Rounded.Share, contentDescription = shareTitle)
