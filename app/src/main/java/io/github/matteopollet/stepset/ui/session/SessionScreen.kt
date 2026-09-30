@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
@@ -87,6 +88,7 @@ import io.github.matteopollet.stepset.domain.skipRest
 import io.github.matteopollet.stepset.domain.swapExercise
 import io.github.matteopollet.stepset.domain.updateDraft
 import io.github.matteopollet.stepset.session.WorkoutService
+import io.github.matteopollet.stepset.ui.common.ExerciseInfoSheet
 import io.github.matteopollet.stepset.ui.common.animationsDisabled
 import io.github.matteopollet.stepset.ui.common.formatClock
 import io.github.matteopollet.stepset.ui.common.loadWithUnit
@@ -96,7 +98,7 @@ import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import io.github.matteopollet.stepset.ui.theme.Numerals
 import kotlinx.coroutines.launch
 
-private enum class SessionSheet { Next, Overview, Swap, AddExercise, Discard }
+private enum class SessionSheet { Next, Overview, Swap, AddExercise, Discard, Info }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -213,7 +215,7 @@ fun SessionScreen(
             if (current == null) {
                 AllDoneStage(Modifier.weight(1f))
             } else {
-                ExerciseHeader(current, unit)
+                ExerciseHeader(current, unit, onShowInfo = { sheet = SessionSheet.Info })
                 SessionStage(
                     run = current,
                     rest = state.rest,
@@ -320,6 +322,14 @@ fun SessionScreen(
                 sheet = null
             },
         )
+        SessionSheet.Info -> state.current?.let { run ->
+            ExerciseInfoSheet(
+                name = run.name,
+                instructions = run.instructions,
+                notes = run.notes,
+                onDismiss = { sheet = null },
+            )
+        }
         SessionSheet.Discard -> AlertDialog(
             onDismissRequest = { sheet = null },
             title = { Text(stringResource(R.string.session_discard_title)) },
@@ -364,10 +374,23 @@ fun SessionScreen(
 }
 
 @Composable
-private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit) {
+private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () -> Unit) {
     val setNumber = run.logged.size + 1
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        Text(run.name, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                run.name,
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (run.instructions != null || run.notes != null) {
+                IconButton(onClick = onShowInfo) {
+                    Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.exercise_info))
+                }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
             Text(
                 if (setNumber <= run.targetSets) {

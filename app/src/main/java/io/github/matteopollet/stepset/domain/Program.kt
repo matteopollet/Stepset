@@ -25,6 +25,7 @@ data class ExercisePlan(
     val sets: List<SetPlan>,
     val restSeconds: Int? = null,
     val notes: String? = null,
+    val instructions: String? = null,
 )
 
 @Serializable

@@ -45,6 +45,7 @@ data class ExerciseRun(
     val logged: List<LoggedSet> = emptyList(),
     val restSeconds: Int,
     val notes: String? = null,
+    val instructions: String? = null,
     val replacedName: String? = null,
     val status: ExerciseStatus = ExerciseStatus.Pending,
     val draft: SetDraft? = null,

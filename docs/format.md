@@ -30,7 +30,16 @@ A small, portable JSON format for strength-training programs. Stepset imports it
     {
       "name": "Lower",
       "exercises": [
-        { "name": "Squat", "sets": 4, "reps": 5, "load": 100, "rir": 2, "rest": 180, "notes": "Pause at the bottom" }
+        {
+          "name": "Squat",
+          "sets": 4,
+          "reps": 5,
+          "load": 100,
+          "rir": 2,
+          "rest": 180,
+          "notes": "Pause at the bottom",
+          "instructions": "Big breath, brace your core\nBreak hips and knees together\nHips below knees at the bottom"
+        }
       ]
     }
   ]
@@ -68,6 +77,7 @@ A small, portable JSON format for strength-training programs. Stepset imports it
 | `rpe` | number | no | Rate of perceived exertion. |
 | `rest` | Rest | no | Rest after each set. |
 | `notes` | string | no | |
+| `instructions` | string or array of strings | no | How to perform the exercise: a few short cues, one per line. An array joins into lines. |
 
 ### Set
 

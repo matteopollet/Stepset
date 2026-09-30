@@ -101,6 +101,25 @@ class ProgramCodecTest {
     }
 
     @Test
+    fun `decodes instructions as string or list`() {
+        val program = decodeOk(
+            """
+            {"name": "P", "sessions": [{"name": "A", "exercises": [
+              {"name": "Squat", "sets": 1, "instructions": "Brace\nHips back"},
+              {"name": "Row", "sets": 1, "instructions": ["Flat back", "Pull to ribs"]},
+              {"name": "Curl", "sets": 1, "instructions": "  "},
+              {"name": "Dip", "sets": 1}
+            ]}]}
+            """,
+        )
+        val exercises = program.sessions.single().exercises
+        assertEquals("Brace\nHips back", exercises[0].instructions)
+        assertEquals("Flat back\nPull to ribs", exercises[1].instructions)
+        assertNull(exercises[2].instructions)
+        assertNull(exercises[3].instructions)
+    }
+
+    @Test
     fun `reports errors`() {
         assertEquals(DecodeResult.Failure(DecodeError.NotJson), ProgramCodec.decode("4x12 bench press"))
         assertEquals(
@@ -120,7 +139,7 @@ class ProgramCodecTest {
             """
             {"name": "PPL", "sessions": [
               {"name": "Push", "exercises": [
-                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause"},
+                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause", "instructions": ["Tuck blades", "Bar to chest"]},
                 {"name": "Dips", "sets": [{"reps": 12}, {"reps": "10+", "type": "drop"}]}
               ]},
               {"name": "Pull", "exercises": [{"name": "Row", "sets": 3, "reps": 10, "load": 60}]}

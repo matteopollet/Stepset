@@ -51,6 +51,7 @@ fun EditExerciseDialog(
     }
     var load by rememberSaveable { mutableStateOf(first.loadKg?.let { formatLoad(it, unit) } ?: "") }
     var rest by rememberSaveable { mutableStateOf(exercise.restSeconds?.toString() ?: "") }
+    var instructions by rememberSaveable { mutableStateOf(exercise.instructions ?: "") }
     val repsValid = reps.isBlank() || runCatching { ProgramCodec.parseReps(JsonPrimitive(reps)) }.isSuccess
 
     AlertDialog(
@@ -81,6 +82,14 @@ fun EditExerciseDialog(
                     NumberField(load, { load = it }, stringResource(R.string.load_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
                     NumberField(rest, { rest = it }, stringResource(R.string.rest_label), Modifier.weight(1f))
                 }
+                OutlinedTextField(
+                    value = instructions,
+                    onValueChange = { instructions = it },
+                    label = { Text(stringResource(R.string.instructions_label)) },
+                    minLines = 2,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 TextButton(onClick = onRemove) {
                     Text(stringResource(R.string.remove_exercise), color = MaterialTheme.colorScheme.error)
                 }
@@ -101,6 +110,7 @@ fun EditExerciseDialog(
                             name = name.trim(),
                             sets = exercise.sets.filter { it.type == SetType.Warmup } + updatedWorking,
                             restSeconds = rest.toIntOrNull(),
+                            instructions = instructions.trim().ifEmpty { null },
                         ),
                     )
                 },

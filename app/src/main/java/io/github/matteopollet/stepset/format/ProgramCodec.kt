@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.intOrNull
 import kotlin.math.roundToLong
@@ -133,7 +134,21 @@ object ProgramCodec {
             sets = setPlans,
             restSeconds = parseRest(rest),
             notes = notes?.trim()?.ifEmpty { null },
+            instructions = parseInstructions(instructions),
         )
+    }
+
+    /** Instructions come as a string or as a list of steps; a list joins into lines. */
+    private fun parseInstructions(element: JsonElement?): String? {
+        val text = when (element) {
+            null, JsonNull -> return null
+            is JsonPrimitive -> element.contentOrNull ?: return null
+            is JsonArray -> element.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim() }
+                .filter(String::isNotEmpty)
+                .joinToString("\n")
+            is JsonObject -> return null
+        }
+        return text.trim().ifEmpty { null }
     }
 
     private val rangeRegex = Regex("""^(\d+)\s*(?:-|–|to|à)\s*(\d+)$""")
@@ -209,6 +224,7 @@ object ProgramCodec {
                 rpe = first.rpe,
                 rest = rest,
                 notes = notes,
+                instructions = instructions?.let(::JsonPrimitive),
             )
         } else {
             ExerciseDocument(
@@ -216,6 +232,7 @@ object ProgramCodec {
                 sets = JsonArray(sets.map { json.encodeToJsonElement(SetDocument.serializer(), it.toDocument(unit)) }),
                 rest = rest,
                 notes = notes,
+                instructions = instructions?.let(::JsonPrimitive),
             )
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
@@ -49,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.domain.ExercisePlan
+import io.github.matteopollet.stepset.ui.common.ExerciseInfoSheet
 import io.github.matteopollet.stepset.ui.common.SectionHeader
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.planSummary
@@ -68,6 +71,7 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
     val snackbar = remember { SnackbarHostState() }
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var infoExercise by remember { mutableStateOf<ExercisePlan?>(null) }
     var pendingSession by remember { mutableIntStateOf(-1) }
     val finishCurrentFirst = stringResource(R.string.finish_current_first)
 
@@ -163,12 +167,34 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
+                        trailingContent = if (exercise.instructions != null) {
+                            {
+                                IconButton(onClick = { infoExercise = exercise }) {
+                                    Icon(
+                                        Icons.Rounded.Info,
+                                        contentDescription = stringResource(R.string.exercise_info),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
                         shapes = ListItemDefaults.segmentedShapes(index, session.exercises.size),
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     ) { Text(exercise.name) }
                 }
             }
         }
+    }
+
+    infoExercise?.let { exercise ->
+        ExerciseInfoSheet(
+            name = exercise.name,
+            instructions = exercise.instructions,
+            notes = exercise.notes,
+            onDismiss = { infoExercise = null },
+        )
     }
 
     if (confirmDelete) {

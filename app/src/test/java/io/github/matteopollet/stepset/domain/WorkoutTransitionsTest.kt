@@ -11,7 +11,12 @@ class WorkoutTransitionsTest {
     private val push = SessionPlan(
         name = "Push",
         exercises = listOf(
-            ExercisePlan("Bench press", List(4) { SetPlan(RepTarget(12), loadKg = 80.0) }, restSeconds = 120),
+            ExercisePlan(
+                "Bench press",
+                List(4) { SetPlan(RepTarget(12), loadKg = 80.0) },
+                restSeconds = 120,
+                instructions = "Tuck your shoulder blades",
+            ),
             ExercisePlan("Incline press", List(3) { SetPlan(RepTarget(8, 10), loadKg = 30.0) }),
             ExercisePlan("Dips", List(3) { SetPlan(RepTarget.amrap()) }),
         ),
@@ -31,6 +36,7 @@ class WorkoutTransitionsTest {
         assertEquals(80.0, set.loadKg!!, 0.0)
         assertEquals(Rest(bench, set.id, 1_000, 120), state.rest)
         assertEquals(bench, state.currentId)
+        assertEquals("Tuck your shoulder blades", state.exercise(bench)!!.instructions)
     }
 
     @Test
@@ -111,6 +117,7 @@ class WorkoutTransitionsTest {
         assertEquals("Bench press", run.replacedName)
         assertEquals(4, run.targetSets)
         assertNull(run.nextDraft.loadKg)
+        assertNull(run.instructions)
         assertTrue(run.needsLoad)
         assertFalse(state.updateDraft(loadKg = 50.0).exercise(bench)!!.needsLoad)
     }

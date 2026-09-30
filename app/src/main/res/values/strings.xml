@@ -105,6 +105,10 @@
     <string name="reps_label">Reps</string>
     <string name="rest_label">Rest (seconds)</string>
     <string name="load_label">Load (%1$s)</string>
+    <string name="exercise_info">Exercise info</string>
+    <string name="exercise_how_to">How to do it</string>
+    <string name="exercise_notes">Notes</string>
+    <string name="instructions_label">How to do it (optional)</string>
 
     <!-- Numpad -->
     <string name="numpad_load">Load</string>
@@ -137,7 +141,7 @@
     <string name="session_name">Session name</string>
     <string name="edit_exercise">Edit exercise</string>
     <string name="remove_exercise">Remove exercise</string>
-    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convert the training program below (or create one from my goals) into JSON using exactly this format. Answer with the JSON only.\n\nRules:\n- "unit" is "kg" or "lb".\n- "sets" is either a number of identical sets, or a list of set objects when sets differ.\n- "reps" is a number, a range like "8-10", or "AMRAP".\n- "rest" is in seconds. "rir" and "rpe" are optional.\n- A set "type" can be "warmup", "drop" or "failure".\n- Keep exercise names short and clear.\n\nExample:\n%1$s\n\nMy program or goals:\n</string>
+    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convert the training program below (or create one from my goals) into JSON using exactly this format. Answer with the JSON only.\n\nRules:\n- "unit" is "kg" or "lb".\n- "sets" is either a number of identical sets, or a list of set objects when sets differ.\n- "reps" is a number, a range like "8-10", or "AMRAP".\n- "rest" is in seconds. "rir" and "rpe" are optional.\n- A set "type" can be "warmup", "drop" or "failure".\n- "instructions" describes how to perform the exercise: 2 to 4 short cues, one per line. Include it for every exercise.\n- Keep exercise names short and clear.\n\nExample:\n%1$s\n\nMy program or goals:\n</string>
 
     <!-- History -->
     <string name="history_empty_title">No workouts yet</string>

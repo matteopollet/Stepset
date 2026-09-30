@@ -19,6 +19,7 @@ fun startWorkout(
             planned = plan.sets,
             restSeconds = plan.restSeconds ?: defaultRestSeconds,
             notes = plan.notes,
+            instructions = plan.instructions,
         )
     }
     return WorkoutState(
@@ -137,12 +138,13 @@ fun WorkoutState.doNext(exerciseId: Long): WorkoutState {
     return copy(exercises = reordered)
 }
 
-/** Replaces an exercise by another one (machine taken…). Planned loads no longer apply. */
+/** Replaces an exercise by another one (machine taken…). Planned loads and cues no longer apply. */
 fun WorkoutState.swapExercise(exerciseId: Long, newName: String): WorkoutState = updateRun(exerciseId) { run ->
     run.copy(
         name = newName.trim(),
         replacedName = run.replacedName ?: run.name,
         planned = run.planned.map { it.copy(loadKg = null) },
+        instructions = null,
         draft = null,
     )
 }
