@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matteopollet.stepset.data.ProgramRepository
 import io.github.matteopollet.stepset.data.SettingsRepository
+import io.github.matteopollet.stepset.data.StoredProgram
 import io.github.matteopollet.stepset.domain.ExercisePlan
 import io.github.matteopollet.stepset.domain.Program
 import io.github.matteopollet.stepset.domain.WeightUnit
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -24,22 +26,34 @@ data class ImportUi(
     val error: DecodeError? = null,
     val fileError: Boolean = false,
     val review: Program? = null,
+    /** Set when editing an existing program instead of importing a new one. */
+    val editingId: Long? = null,
 )
 
 /** Import flow: raw text → decoded program → user review and fixes → saved program. */
 class ImportViewModel(
     initialText: String?,
+    editProgramId: Long?,
     private val programs: ProgramRepository,
     settings: SettingsRepository,
 ) : ViewModel() {
-    private val _ui = MutableStateFlow(ImportUi(text = initialText.orEmpty()))
+    private val _ui = MutableStateFlow(ImportUi(text = initialText.orEmpty(), editingId = editProgramId))
     val ui: StateFlow<ImportUi> = _ui.asStateFlow()
 
     val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
 
     init {
-        if (!initialText.isNullOrBlank()) read()
+        if (editProgramId != null) {
+            viewModelScope.launch {
+                val stored = programs.get(editProgramId)
+                _ui.update {
+                    if (stored != null) it.copy(review = stored.program) else it.copy(editingId = null)
+                }
+            }
+        } else if (!initialText.isNullOrBlank()) {
+            read()
+        }
     }
 
     fun setText(text: String) = _ui.update { it.copy(text = text, error = null, fileError = false) }
@@ -53,7 +67,7 @@ class ImportViewModel(
         }
     }
 
-    fun backToText() = _ui.update { it.copy(review = null) }
+    fun backToText() = _ui.update { if (it.editingId != null) it else it.copy(review = null) }
 
     fun renameProgram(name: String) = editReview { it.copy(name = name) }
 
@@ -75,13 +89,30 @@ class ImportViewModel(
         )
     }
 
-    fun save(onSaved: (Long) -> Unit) {
+    fun addExercise(sessionIndex: Int, exercise: ExercisePlan) = editReview { program ->
+        program.copy(
+            sessions = program.sessions.mapIndexed { i, session ->
+                if (i == sessionIndex) session.copy(exercises = session.exercises + exercise) else session
+            },
+        )
+    }
+
+    /** A saved program — other than the one being edited — with the same name as the review. */
+    suspend fun nameConflict(): StoredProgram? {
+        val name = _ui.value.review?.name?.trim() ?: return null
+        val editingId = _ui.value.editingId
+        return programs.programs.first()
+            .firstOrNull { it.id != editingId && it.program.name.trim().equals(name, ignoreCase = true) }
+    }
+
+    /** Saves the reviewed program: replaces `replaceId`, the program being edited, or inserts a new one. */
+    fun save(replaceId: Long? = null, onSaved: (Long) -> Unit) {
         val program = _ui.value.review ?: return
         val cleaned = program.copy(
             name = program.name.trim().ifEmpty { "Program" },
             sessions = program.sessions.filter { it.exercises.isNotEmpty() },
         )
-        viewModelScope.launch { onSaved(programs.save(cleaned)) }
+        viewModelScope.launch { onSaved(programs.save(cleaned, replaceId ?: _ui.value.editingId)) }
     }
 
     private fun editReview(transform: (Program) -> Program) = _ui.update { state ->

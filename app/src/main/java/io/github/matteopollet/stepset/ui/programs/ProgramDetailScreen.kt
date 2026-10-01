@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -60,7 +61,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Unit) {
+fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Unit, onEdit: () -> Unit) {
     val viewModel = stepsetViewModel(key = "program-$programId") {
         ProgramDetailViewModel(programId, it.programs, it.settings, it.activeWorkout)
     }
@@ -121,6 +122,11 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.action_more))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.edit_program_title)) },
+                        leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                        onClick = { menuOpen = false; onEdit() },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_delete_program)) },
                         leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },

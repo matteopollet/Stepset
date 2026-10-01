@@ -38,6 +38,7 @@ import kotlinx.serialization.json.JsonPrimitive
 fun EditExerciseDialog(
     exercise: ExercisePlan,
     unit: WeightUnit,
+    isNew: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (ExercisePlan) -> Unit,
     onRemove: () -> Unit,
@@ -58,7 +59,7 @@ fun EditExerciseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.edit_exercise)) },
+        title = { Text(stringResource(if (isNew) R.string.add_exercise_title else R.string.edit_exercise)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -79,12 +80,14 @@ fun EditExerciseDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    NumberField(repCap, { repCap = it }, stringResource(R.string.rep_cap_label), Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     NumberField(load, { load = it }, stringResource(R.string.load_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
-                    NumberField(loadStep, { loadStep = it }, stringResource(R.string.load_step_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
                     NumberField(rest, { rest = it }, stringResource(R.string.rest_label), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NumberField(loadStep, { loadStep = it }, stringResource(R.string.load_step_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
+                    NumberField(repCap, { repCap = it }, stringResource(R.string.rep_cap_label), Modifier.weight(1f))
                 }
                 OutlinedTextField(
                     value = instructions,
@@ -94,8 +97,10 @@ fun EditExerciseDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                TextButton(onClick = onRemove) {
-                    Text(stringResource(R.string.remove_exercise), color = MaterialTheme.colorScheme.error)
+                if (!isNew) {
+                    TextButton(onClick = onRemove) {
+                        Text(stringResource(R.string.remove_exercise), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         },

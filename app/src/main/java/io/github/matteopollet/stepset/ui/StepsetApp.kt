@@ -59,7 +59,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object HistoryRoute
 @Serializable data object SettingsRoute
 @Serializable data class ProgramDetailRoute(val programId: Long)
-@Serializable data class ImportRoute(val sharedText: String? = null)
+@Serializable data class ImportRoute(val sharedText: String? = null, val editProgramId: Long? = null)
 @Serializable data object SessionRoute
 @Serializable data class WorkoutDetailRoute(val workoutId: Long)
 
@@ -133,15 +133,19 @@ fun StepsetApp(sharedText: String?, onSharedTextConsumed: () -> Unit) {
             }
             composable<SettingsRoute> { SettingsScreen() }
             composable<ProgramDetailRoute> { entry ->
+                val programId = entry.toRoute<ProgramDetailRoute>().programId
                 ProgramDetailScreen(
-                    programId = entry.toRoute<ProgramDetailRoute>().programId,
+                    programId = programId,
                     onBack = navController::popBackStack,
                     onStarted = ::openSession,
+                    onEdit = { navController.navigate(ImportRoute(editProgramId = programId)) },
                 )
             }
             composable<ImportRoute> { entry ->
+                val route = entry.toRoute<ImportRoute>()
                 ImportScreen(
-                    initialText = entry.toRoute<ImportRoute>().sharedText,
+                    initialText = route.sharedText,
+                    editProgramId = route.editProgramId,
                     onBack = navController::popBackStack,
                     onSaved = { id ->
                         navController.navigate(ProgramDetailRoute(id)) { popUpTo(ProgramsRoute) }

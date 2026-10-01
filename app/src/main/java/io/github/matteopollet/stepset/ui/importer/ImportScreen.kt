@@ -22,10 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -39,8 +41,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,7 +58,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.data.StoredProgram
 import io.github.matteopollet.stepset.domain.ExercisePlan
+import io.github.matteopollet.stepset.domain.RepTarget
+import io.github.matteopollet.stepset.domain.SetPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.format.DecodeError
 import io.github.matteopollet.stepset.format.ExamplePrograms
@@ -64,17 +71,23 @@ import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun ImportScreen(initialText: String?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
-    val viewModel = stepsetViewModel { ImportViewModel(initialText, it.programs, it.settings) }
+fun ImportScreen(initialText: String?, editProgramId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
+    val viewModel = stepsetViewModel { ImportViewModel(initialText, editProgramId, it.programs, it.settings) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val unit by viewModel.unit.collectAsStateWithLifecycle()
 
     val review = ui.review
-    if (review == null) {
-        PasteStep(ui, viewModel, onBack)
-    } else {
-        BackHandler(onBack = viewModel::backToText)
-        ReviewStep(review, unit, viewModel, onBack = viewModel::backToText, onSaved = onSaved)
+    when {
+        review != null -> {
+            val dismiss = if (ui.editingId != null) onBack else viewModel::backToText
+            BackHandler(onBack = dismiss)
+            ReviewStep(review, unit, viewModel, editing = ui.editingId != null, onBack = dismiss, onSaved = onSaved)
+        }
+        ui.editingId != null -> StepsetScaffold(
+            title = stringResource(R.string.edit_program_title),
+            onBack = onBack,
+        ) { }
+        else -> PasteStep(ui, viewModel, onBack)
     }
 }
 
@@ -187,16 +200,25 @@ private fun ReviewStep(
     program: io.github.matteopollet.stepset.domain.Program,
     unit: WeightUnit,
     viewModel: ImportViewModel,
+    editing: Boolean,
     onBack: () -> Unit,
     onSaved: (Long) -> Unit,
 ) {
-    var editing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var editingExercise by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var addingTo by remember { mutableIntStateOf(-1) }
+    var conflict by remember { mutableStateOf<StoredProgram?>(null) }
+    val scope = rememberCoroutineScope()
     StepsetScaffold(
-        title = stringResource(R.string.review_title),
+        title = stringResource(if (editing) R.string.edit_program_title else R.string.review_title),
         onBack = onBack,
         bottomBar = {
             Button(
-                onClick = { viewModel.save(onSaved) },
+                onClick = {
+                    scope.launch {
+                        val existing = if (editing) null else viewModel.nameConflict()
+                        if (existing != null) conflict = existing else viewModel.save(onSaved = onSaved)
+                    }
+                },
                 enabled = program.sessions.any { it.exercises.isNotEmpty() },
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(64.dp),
@@ -238,27 +260,73 @@ private fun ReviewStep(
                 }
                 itemsIndexed(session.exercises, key = { i, _ -> "ex-$sessionIndex-$i" }) { index, exercise ->
                     ListItem(
-                        onClick = { editing = sessionIndex to index },
+                        onClick = { editingExercise = sessionIndex to index },
                         supportingContent = { Text(planSummary(exercise, unit)) },
-                        shapes = ListItemDefaults.segmentedShapes(index, session.exercises.size),
+                        shapes = ListItemDefaults.segmentedShapes(index, session.exercises.size + 1),
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     ) { Text(exercise.name) }
+                }
+                item(key = "add-$sessionIndex") {
+                    ListItem(
+                        onClick = { addingTo = sessionIndex },
+                        leadingContent = {
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        },
+                        shapes = ListItemDefaults.segmentedShapes(session.exercises.size, session.exercises.size + 1),
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    ) {
+                        Text(
+                            stringResource(R.string.next_add_exercise),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
     }
 
-    editing?.let { (sessionIndex, exerciseIndex) ->
+    editingExercise?.let { (sessionIndex, exerciseIndex) ->
         val exercise: ExercisePlan = program.sessions.getOrNull(sessionIndex)?.exercises?.getOrNull(exerciseIndex) ?: run {
-            editing = null
+            editingExercise = null
             return
         }
         EditExerciseDialog(
             exercise = exercise,
             unit = unit,
-            onDismiss = { editing = null },
-            onSave = { viewModel.updateExercise(sessionIndex, exerciseIndex, it); editing = null },
-            onRemove = { viewModel.updateExercise(sessionIndex, exerciseIndex, null); editing = null },
+            onDismiss = { editingExercise = null },
+            onSave = { viewModel.updateExercise(sessionIndex, exerciseIndex, it); editingExercise = null },
+            onRemove = { viewModel.updateExercise(sessionIndex, exerciseIndex, null); editingExercise = null },
+        )
+    }
+
+    if (addingTo >= 0) {
+        EditExerciseDialog(
+            exercise = ExercisePlan(name = "", sets = List(3) { SetPlan(RepTarget(10)) }),
+            unit = unit,
+            isNew = true,
+            onDismiss = { addingTo = -1 },
+            onSave = { viewModel.addExercise(addingTo, it); addingTo = -1 },
+            onRemove = { addingTo = -1 },
+        )
+    }
+
+    conflict?.let { existing ->
+        AlertDialog(
+            onDismissRequest = { conflict = null },
+            title = { Text(stringResource(R.string.replace_program_title, existing.program.name)) },
+            text = { Text(stringResource(R.string.replace_program_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    conflict = null
+                    viewModel.save(replaceId = existing.id, onSaved = onSaved)
+                }) { Text(stringResource(R.string.action_update)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    conflict = null
+                    viewModel.save(onSaved = onSaved)
+                }) { Text(stringResource(R.string.action_save_new)) }
+            },
         )
     }
 }
