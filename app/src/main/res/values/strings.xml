@@ -107,6 +107,7 @@
     <string name="rest_label">Rest (s)</string>
     <string name="load_label">Load (%1$s)</string>
     <string name="load_step_label">Step (%1$s)</string>
+    <string name="rep_cap_label">Rep cap</string>
     <string name="exercise_info">Exercise info</string>
     <string name="exercise_how_to">How to do it</string>
     <string name="exercise_notes">Notes</string>
@@ -143,7 +144,7 @@
     <string name="session_name">Session name</string>
     <string name="edit_exercise">Edit exercise</string>
     <string name="remove_exercise">Remove exercise</string>
-    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convert the training program below (or create one from my goals) into JSON using exactly this format. Answer with the JSON only.\n\nRules:\n- "unit" is "kg" or "lb".\n- "sets" is either a number of identical sets, or a list of set objects when sets differ.\n- "reps" is a number, a range like "8-10", or "AMRAP".\n- "rest" is in seconds. "rir" and "rpe" are optional.\n- A set "type" can be "warmup", "drop" or "failure".\n- "instructions" describes how to perform the exercise: 2 to 4 short cues, one per line. Include it for every exercise.\n- "loadStep" (optional) is the weight increment used to suggest progression, in "unit". It depends on the exercise: about 2.5 for big barbell lifts, 1 to 1.25 for isolation or shoulder work, 0 for bodyweight exercises (progression then uses reps). Do not use 2.5 everywhere.\n- Keep exercise names short and clear.\n\nExample:\n%1$s\n\nMy program or goals:\n</string>
+    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convert the training program below (or create one from my goals) into JSON using exactly this format. Answer with the JSON only.\n\nRules:\n- "unit" is "kg" or "lb".\n- "sets" is either a number of identical sets, or a list of set objects when sets differ.\n- "reps" is a number, a range like "8-10", or "AMRAP".\n- "rest" is in seconds. "rir" and "rpe" are optional.\n- A set "type" can be "warmup", "drop" or "failure".\n- "instructions" describes how to perform the exercise: 2 to 4 short cues, one per line. Include it for every exercise.\n- "loadStep" (optional) is the weight increment used to suggest progression, in "unit". It depends on the exercise: about 2.5 for big barbell lifts, 1 to 1.25 for isolation or shoulder work, 0 for bodyweight exercises (progression then uses reps). Do not use 2.5 everywhere.\n- "repCap" (optional) is the rep count to reach on every set before the suggested load increases; it defaults to the top of the "reps" range. Set it higher to push reps longer before adding weight — e.g. 15 to 20 on isolation work where a small load jump is proportionally big.\n- Keep exercise names short and clear.\n\nExample:\n%1$s\n\nMy program or goals:\n</string>
 
     <!-- History -->
     <string name="history_empty_title">No workouts yet</string>

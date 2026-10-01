@@ -137,7 +137,7 @@ private fun TargetView(
     val suggestion = if (plan.type == SetType.Normal && last != null) {
         last.sets.filter { it.type != SetType.Warmup.name }
             .map { PastSet(it.reps, it.loadKg) }
-            .let { suggestNext(plan.reps, it, unit, run.loadStepKg) }
+            .let { suggestNext(plan.reps, it, unit, run.loadStepKg, run.repCap) }
     } else {
         null
     }

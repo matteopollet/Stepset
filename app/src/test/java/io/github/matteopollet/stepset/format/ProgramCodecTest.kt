@@ -145,6 +145,23 @@ class ProgramCodecTest {
     }
 
     @Test
+    fun `decodes repCap as number or string`() {
+        val program = decodeOk(
+            """
+            {"name": "P", "sessions": [{"name": "A", "exercises": [
+              {"name": "Raise", "sets": 1, "repCap": 18},
+              {"name": "Curl", "sets": 1, "repCap": "15"},
+              {"name": "Squat", "sets": 1}
+            ]}]}
+            """,
+        )
+        val exercises = program.sessions.single().exercises
+        assertEquals(18, exercises[0].repCap)
+        assertEquals(15, exercises[1].repCap)
+        assertNull(exercises[2].repCap)
+    }
+
+    @Test
     fun `reports errors`() {
         assertEquals(DecodeResult.Failure(DecodeError.NotJson), ProgramCodec.decode("4x12 bench press"))
         assertEquals(
@@ -164,7 +181,7 @@ class ProgramCodecTest {
             """
             {"name": "PPL", "sessions": [
               {"name": "Push", "exercises": [
-                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause", "instructions": ["Tuck blades", "Bar to chest"], "loadStep": 1.25},
+                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause", "instructions": ["Tuck blades", "Bar to chest"], "loadStep": 1.25, "repCap": 12},
                 {"name": "Dips", "sets": [{"reps": 12}, {"reps": "10+", "type": "drop"}]}
               ]},
               {"name": "Pull", "exercises": [{"name": "Row", "sets": 3, "reps": 10, "load": 60}]}

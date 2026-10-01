@@ -3,21 +3,25 @@
 When an exercise starts during a workout, Stepset proposes a target for its first working
 set based on the most recent finished workout that included the same exercise. The logic
 lives in `domain/Progression.kt` (`suggestNext`) and is pure: plan rep target + previous
-working sets + display unit → suggested `(reps, loadKg)`.
+working sets + display unit + the exercise's `loadStep`/`repCap` → suggested `(reps, loadKg)`.
 
 ## The rule: double progression
 
-The standard approach for hypertrophy — climb reps inside the plan's range, and only when
-the top is reached everywhere, raise the load:
+The standard approach for hypertrophy — climb reps up to a ceiling, and only when
+the ceiling is reached everywhere, raise the load:
+
+The rep ceiling is per exercise: the program's `repCap` field, or the top of the `reps`
+range when absent. An exercise with `"reps": "10-12", "repCap": 15` keeps gaining reps up
+to 15 before the load moves — useful on isolations where the smallest load jump is
+proportionally large.
 
 | Situation | Suggestion |
 |---|---|
-| Planned range (e.g. 10–12), some sets below the top | Same load, `lastFirstSet.reps + 1`, capped at `max` |
-| All working sets reached the top of the range | `+loadStep`, reps restart at `min` |
-| Fixed target (e.g. 10) reached on all sets | `+loadStep`, same reps |
+| Some sets below the rep ceiling | Same load, `lastFirstSet.reps + 1`, capped at the ceiling |
+| All working sets reached the ceiling | `+loadStep`, reps restart at the range bottom |
 | AMRAP | `last + 1` rep, same load |
 | No planned rep target | `last + 1` rep, same load |
-| Bodyweight or `loadStep: 0`, top of range reached | `max + 1` reps (load can't or shouldn't move) |
+| Bodyweight or `loadStep: 0`, ceiling reached | `ceiling + 1` reps (load can't or shouldn't move) |
 | No history for the exercise | No suggestion |
 
 - "Last time" means the previous **finished** workout; warm-up sets are excluded, and the
@@ -26,6 +30,9 @@ the top is reached everywhere, raise the load:
   carried into the workout on `ExerciseRun.loadStepKg`. When absent it falls back to the
   smallest common plate increment — 2.5 kg, or 5 lb rounded to whole pounds. Set it to
   `0` to keep that exercise progressing through reps only.
+- The rep ceiling is per exercise too: `repCap` carried on `ExerciseRun.repCap`. On a
+  fixed rep target (e.g. `"reps": 8, "repCap": 10`) it turns the target into a range —
+  reps climb to the cap, then the load bumps and reps reset to the target.
 - The suggestion is computed against *what was done*, not what was planned.
 
 ## How it surfaces in the workout

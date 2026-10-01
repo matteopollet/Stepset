@@ -41,6 +41,7 @@ internal data class ExerciseDocument(
     val notes: String? = null,
     val instructions: JsonElement? = null,
     val loadStep: Double? = null,
+    val repCap: JsonElement? = null,
 )
 
 @Serializable

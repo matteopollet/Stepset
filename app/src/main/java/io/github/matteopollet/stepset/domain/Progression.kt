@@ -9,28 +9,31 @@ data class PastSet(val reps: Int, val loadKg: Double?)
 data class Progression(val reps: Int, val loadKg: Double?)
 
 /**
- * Double progression for hypertrophy: climb reps inside the plan's rep range; once every
- * working set has reached the top, raise the load by the smallest plate step and restart
- * at the bottom. `lastSets` holds the previous workout's working sets — warm-ups excluded.
+ * Double progression for hypertrophy: climb reps up to the rep ceiling (the exercise's
+ * `repCap`, or the top of the plan's rep range); once every working set has reached it,
+ * raise the load by the exercise's step and restart at the bottom of the range.
+ * `lastSets` holds the previous workout's working sets — warm-ups excluded.
  */
 fun suggestNext(
     target: RepTarget?,
     lastSets: List<PastSet>,
     unit: WeightUnit,
     loadStepKg: Double? = null,
+    repCap: Int? = null,
 ): Progression? {
     val first = lastSets.firstOrNull() ?: return null
+    if (target == null || target.amrap) return Progression(first.reps + 1, first.loadKg)
+    val cap = repCap ?: target.max
     return when {
-        target == null || target.amrap -> Progression(first.reps + 1, first.loadKg)
-        lastSets.all { it.reps >= target.max } -> when {
+        lastSets.all { it.reps >= cap } -> when {
             // A step of 0 or a bodyweight set leaves only the rep lever.
-            loadStepKg == 0.0 || first.loadKg == null -> Progression(target.max + 1, first.loadKg)
+            loadStepKg == 0.0 || first.loadKg == null -> Progression(cap + 1, first.loadKg)
             else -> Progression(
                 reps = if (target.isRange) target.min else target.max,
                 loadKg = bump(first.loadKg, unit, loadStepKg),
             )
         }
-        else -> Progression(minOf(first.reps + 1, target.max), first.loadKg)
+        else -> Progression(minOf(first.reps + 1, cap), first.loadKg)
     }
 }
 

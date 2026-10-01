@@ -56,6 +56,7 @@ object WorkoutExport {
                     notes = run.notes,
                     instructions = run.instructions,
                     loadStep = run.loadStepKg?.let { unit.fromKg(it).roundTo2() },
+                    repCap = run.repCap,
                     planned = run.planned.takeIf { it.isNotEmpty() }?.map { ProgramCodec.encodeSet(it, unit) },
                     performed = run.logged.map { set ->
                         PerformedSetDocument(

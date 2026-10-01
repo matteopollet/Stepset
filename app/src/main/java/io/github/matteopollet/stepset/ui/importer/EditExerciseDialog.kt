@@ -49,6 +49,7 @@ fun EditExerciseDialog(
     var reps by rememberSaveable {
         mutableStateOf(first.reps?.let { if (it.amrap) "AMRAP" else if (it.isRange) "${it.min}-${it.max}" else "${it.min}" } ?: "")
     }
+    var repCap by rememberSaveable { mutableStateOf(exercise.repCap?.toString() ?: "") }
     var load by rememberSaveable { mutableStateOf(first.loadKg?.let { formatLoad(it, unit) } ?: "") }
     var loadStep by rememberSaveable { mutableStateOf(exercise.loadStepKg?.let { formatLoad(it, unit) } ?: "") }
     var rest by rememberSaveable { mutableStateOf(exercise.restSeconds?.toString() ?: "") }
@@ -78,6 +79,7 @@ fun EditExerciseDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
+                    NumberField(repCap, { repCap = it }, stringResource(R.string.rep_cap_label), Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     NumberField(load, { load = it }, stringResource(R.string.load_label, unitLabel(unit)), Modifier.weight(1f), decimal = true)
@@ -114,6 +116,7 @@ fun EditExerciseDialog(
                             restSeconds = rest.toIntOrNull(),
                             instructions = instructions.trim().ifEmpty { null },
                             loadStepKg = loadStep.toDoubleOrNull()?.let { unit.toKg(it).coerceAtLeast(0.0) },
+                            repCap = repCap.toIntOrNull(),
                         ),
                     )
                 },

@@ -47,6 +47,7 @@ object ExamplePrograms {
                             sets(3, RepTarget(12, 15), 10.0),
                             60,
                             loadStepKg = 1.0,
+                            repCap = 18,
                             instructions = name(
                                 "Elbows slightly bent\nRaise to shoulder height, no higher\nLower slowly",
                                 "Coudes légèrement fléchis\nMonte jusqu'à la hauteur des épaules\nRedescends lentement",
@@ -92,6 +93,7 @@ object ExamplePrograms {
                             sets(3, RepTarget(15), 20.0),
                             60,
                             loadStepKg = 1.25,
+                            repCap = 20,
                             instructions = name(
                                 "Pull toward your forehead\nElbows high, rotate outward\nSqueeze at the end",
                                 "Tire vers le front\nCoudes hauts, rotation externe\nSerre en fin de mouvement",
@@ -189,6 +191,7 @@ object ExamplePrograms {
                             List(4) { SetPlan(RepTarget(5), 100.0, rir = 2) },
                             restSeconds = 180,
                             loadStepKg = 2.5,
+                            repCap = 8,
                             notes = "Pause at the bottom",
                             instructions = "Big breath, brace your core\nBreak hips and knees together\nHips below knees at the bottom",
                         ),

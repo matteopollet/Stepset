@@ -37,6 +37,7 @@ class WorkoutExportTest {
                 notes = "Feet flat",
                 instructions = "Brace, touch chest, press",
                 loadStepKg = 2.5,
+                repCap = 12,
             ),
             ExercisePlan("Dips", List(3) { SetPlan(RepTarget.amrap()) }),
         ),
@@ -68,6 +69,7 @@ class WorkoutExportTest {
         assertEquals("Feet flat", bench["notes"]!!.jsonPrimitive.content)
         assertEquals("Brace, touch chest, press", bench["instructions"]!!.jsonPrimitive.content)
         assertEquals(2.5, bench["loadStep"]!!.jsonPrimitive.content.toDouble(), 0.0)
+        assertEquals(12, bench["repCap"]!!.jsonPrimitive.int)
         // Planned sets use the program format's shape.
         val planned = bench["planned"]!!.jsonArray
         assertEquals(4, planned.size)

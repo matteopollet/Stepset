@@ -59,6 +59,27 @@ class ProgressionTest {
     }
 
     @Test
+    fun `a rep cap higher than the range keeps pushing reps`() {
+        val s = suggestNext(range, last(12, 12), WeightUnit.Kg, repCap = 15)!!
+        assertEquals(13, s.reps)
+        assertEquals(80.0, s.loadKg!!, 0.0)
+    }
+
+    @Test
+    fun `reaching the rep cap bumps the load and restarts at the bottom`() {
+        val s = suggestNext(range, last(15, 15), WeightUnit.Kg, repCap = 15)!!
+        assertEquals(10, s.reps)
+        assertEquals(82.5, s.loadKg!!, 0.001)
+    }
+
+    @Test
+    fun `a rep cap turns a fixed target into a climb`() {
+        val s = suggestNext(RepTarget(10), last(10, 10), WeightUnit.Kg, repCap = 12)!!
+        assertEquals(11, s.reps)
+        assertEquals(80.0, s.loadKg!!, 0.0)
+    }
+
+    @Test
     fun `amrap and missing targets just ask for one more rep`() {
         assertEquals(13, suggestNext(RepTarget.amrap(), last(12, 11), WeightUnit.Kg)!!.reps)
         assertEquals(13, suggestNext(null, last(12), WeightUnit.Kg)!!.reps)

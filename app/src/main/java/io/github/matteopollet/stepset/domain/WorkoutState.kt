@@ -47,6 +47,7 @@ data class ExerciseRun(
     val notes: String? = null,
     val instructions: String? = null,
     val loadStepKg: Double? = null,
+    val repCap: Int? = null,
     val replacedName: String? = null,
     val status: ExerciseStatus = ExerciseStatus.Pending,
     val draft: SetDraft? = null,

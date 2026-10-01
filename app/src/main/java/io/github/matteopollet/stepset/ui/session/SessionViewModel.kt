@@ -66,7 +66,7 @@ class SessionViewModel(
                     return@collect
                 }
                 val past = last!!.sets.filter { it.type != SetType.Warmup.name }.map { PastSet(it.reps, it.loadKg) }
-                suggestNext(plan.reps, past, prefs.unit, run.loadStepKg)?.let { s ->
+                suggestNext(plan.reps, past, prefs.unit, run.loadStepKg, run.repCap)?.let { s ->
                     controller.update { updateDraft(reps = s.reps, loadKg = s.loadKg, clearLoad = s.loadKg == null) }
                 }
             }

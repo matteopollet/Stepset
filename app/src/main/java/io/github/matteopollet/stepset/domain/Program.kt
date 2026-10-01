@@ -28,6 +28,8 @@ data class ExercisePlan(
     val instructions: String? = null,
     /** Load increment for progression suggestions, in kg; `0` disables load bumps. */
     val loadStepKg: Double? = null,
+    /** Reps to reach on every set before the load bumps; defaults to the rep range top. */
+    val repCap: Int? = null,
 )
 
 @Serializable
