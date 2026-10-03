@@ -223,7 +223,7 @@ components:
 
 Stepset runs a workout the way a recipe app runs cook mode: one full-screen step, the target at arm's-length scale, one thumb action. The world is stock Material 3 Expressive on the user's dynamic color (`MaterialExpressiveTheme` with `MotionScheme.expressive()`), so it reads as part of the Pixel rather than as a branded fitness product. Identity comes from three things only: a tonal stage that carries the current target, Google Sans Flex numerals in four fixed sizes, and Material shape morphs that carry state.
 
-Density is deliberately low in the session and ordinary elsewhere. The session screen stacks, top to bottom: app bar with elapsed time, wavy progress, exercise header, the stage (takes all remaining height), the logged-set correction row (rest only), the Up-next row, and a 96dp full-width primary button. Programs, History, Import and Settings use a Pixel-style large flexible top app bar over segmented list groups.
+Density is deliberately low in the session and ordinary elsewhere. The session screen stacks, top to bottom: app bar with elapsed time, wavy progress, exercise header, the stage (takes all remaining height), the logged-set correction row (rest only), the Up-next row, and a 96dp full-width primary button. Programs, Stats, History, Import and Settings use a Pixel-style large flexible top app bar over segmented list groups.
 
 The rest phase is the signature: the stage turns neutral and hosts a colored blob that morphs circle → cookie → burst as rest runs out, while the countdown numerals thin from weight 760 to 240. Progress is legible from a bench without reading the number.
 
@@ -298,7 +298,7 @@ Spacing is a 4dp-based rhythm, observed values 4, 8, 12, 16, 20, 24, 32dp. Stage
 
 Touch targets in the session are oversized: primary button 96dp tall, numpad field toggles 88dp, numpad Done 64dp, keys 60dp, rep-correction toggles 56dp.
 
-Top-level screens (Programs, History, Settings) use `StepsetScaffold`: a `LargeFlexibleTopAppBar` that collapses on scroll, with a `ShortNavigationBar` below. Secondary screens get a back arrow and own their bottom inset. No tablet or landscape layout exists yet.
+Top-level screens (Programs, Stats, History, Settings) use `StepsetScaffold`: a `LargeFlexibleTopAppBar` that collapses on scroll, with a `ShortNavigationBar` below. Secondary screens get a back arrow and own their bottom inset. No tablet or landscape layout exists yet.
 
 ## Elevation & Depth
 
@@ -343,7 +343,7 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 - **Numpad sheet:** modal bottom sheet opened fully expanded, 16dp gutter, 8dp gaps. 4 × 4 keys: digits are outlined buttons, utilities (+, −, previous, bodyweight) are tonal. First key press replaces the value; ± steps 2.5 kg or 5 lb. Optional "apply to remaining sets" checkbox row, then a 64dp Done button.
 
 ### Navigation
-- **Bottom:** `ShortNavigationBar` with three destinations (Programs, History, Settings); outlined icons at rest, rounded filled icons when selected.
+- **Bottom:** `ShortNavigationBar` with four destinations (Programs, Stats, History, Settings); outlined icons at rest, rounded filled icons when selected.
 - **Resume banner:** primary-container strip with 28dp top corners above the navigation bar while a workout is active, showing the rest countdown or elapsed time and a Resume button.
 - **Session top bar:** small `TopAppBar` on surface, session name (titleLarge) over the elapsed clock (Numerals.Row); actions: Overview grid, overflow menu (Finish, Discard).
 - **Progress:** `LinearWavyProgressIndicator`, full width, sets done ÷ planned sets.
@@ -354,6 +354,11 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 
 ### Rest instrument (signature)
 A square blob drawn with `MorphShape`, colored by phase (see The Three Phase Rule), slowly rotating, with the phase label (titleMedium) above the Timer numeral. Below it: −15 s, +30 s, Skip tonal buttons and a text button naming the next set, with an edit icon. The timer text is a polite live region.
+
+### Stats instruments
+The Stats screen is a stack of **instruments**: one 40dp-corner (stage radius) tonal block per question, with a titleMedium header and 20dp padding. The hero instrument (Rhythm) sits on primary-container and flips to tertiary-container when the cadence slips — tertiary keeps its "this needs a look" meaning from the rest phases. List instruments (Charges, À surveiller) sit on surface-container with a primary header.
+
+Inside them, charts are bare `Canvas` strokes, never a chart library: the week strip is one capsule per week whose height follows the session count (empty weeks stay stubs at 16% alpha), and the sparkline is a 2.5dp round-cap line ending in a dot. Trend state rides on the same verdict colors: primary for rising, on-surface-variant for flat/new, tertiary for slipping. Exercise rows pair the last best set in Numerals.Row with a qualifier in bodyMedium, joined in one annotated string so they wrap as a unit. A row tap opens the shared `ExerciseProgressSheet`.
 
 ### Empty state
 A 144dp Cookie9Sided badge in primary-container holding a 56dp icon, then headlineSmall title, bodyLarge body in on-surface-variant, and the actions that fill the screen.
@@ -368,6 +373,8 @@ A 144dp Cookie9Sided badge in primary-container holding a 56dp icon, then headli
 - **Do** keep set-logging controls (primary button, numpad keys and fields, rep correction) at 56dp or taller; secondary rest controls use default Material button heights.
 - **Do** honor disabled animations: snap morphs, stop rotation.
 - **Do** use segmented list items and `StepsetScaffold` for new list screens.
+- **Do** group stat-like content into `Instrument` blocks (40dp tonal surfaces) rather than generic cards.
+- **Do** plot a sparkline on the same metric its verdict is computed on — load first, then reps — so the chart never contradicts the label.
 
 ### Don't:
 - **Don't** render the session step as a scrolling list of set rows with checkboxes; the full set list lives only in the Overview sheet.

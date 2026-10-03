@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,13 +14,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,17 +40,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
-import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.domain.ExerciseRun
-import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.format.WorkoutExport
+import io.github.matteopollet.stepset.ui.common.ExerciseProgressSheet
 import io.github.matteopollet.stepset.ui.common.SectionHeader
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.formatDuration
 import io.github.matteopollet.stepset.ui.common.formatVolume
-import io.github.matteopollet.stepset.ui.common.loadWithUnit
-import io.github.matteopollet.stepset.ui.common.rememberExpandedSheetState
 import io.github.matteopollet.stepset.ui.common.setLabel
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import io.github.matteopollet.stepset.ui.theme.Numerals
@@ -139,7 +133,9 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     }
 
     progressFor?.let { name ->
-        ProgressSheet(name, viewModel, unit, onDismiss = { progressFor = null })
+        val flow = remember(name) { viewModel.progress(name) }
+        val points by flow.collectAsStateWithLifecycle(emptyList())
+        ExerciseProgressSheet(name, points, unit, onDismiss = { progressFor = null })
     }
 
     if (confirmDelete) {
@@ -190,53 +186,5 @@ private fun Timeline(state: WorkoutState, modifier: Modifier = Modifier) {
             }
             previousEnd = blockEnd
         }
-    }
-}
-
-/** Best working set per workout for one exercise, drawn as a line of loads over time. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ProgressSheet(name: String, viewModel: WorkoutDetailViewModel, unit: WeightUnit, onDismiss: () -> Unit) {
-    val flow = remember(name) { viewModel.progress(name) }
-    val points by flow.collectAsStateWithLifecycle(emptyList())
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
-            Text(stringResource(R.string.history_progress, name), style = MaterialTheme.typography.headlineSmall)
-            ProgressChart(points, Modifier.fillMaxWidth().height(180.dp).padding(vertical = 16.dp))
-            val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            points.takeLast(6).reversed().forEach { point ->
-                Text(
-                    formatter.format(Instant.ofEpochMilli(point.finishedAtMs).atZone(ZoneId.systemDefault())) +
-                        "  ·  " + loadWithUnit(point.bestLoadKg, unit) + " · " + point.bestReps + " " + stringResource(R.string.reps_short),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProgressChart(points: List<ExerciseBest>, modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.primary
-    val grid = MaterialTheme.colorScheme.outlineVariant
-    val values = points.map { it.bestLoadKg ?: it.bestReps.toDouble() }
-    Canvas(modifier) {
-        repeat(3) { i ->
-            val y = size.height * i / 2f
-            drawLine(grid, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-        }
-        if (values.isEmpty()) return@Canvas
-        val min = values.min()
-        val max = values.max()
-        val range = (max - min).takeIf { it > 0 } ?: 1.0
-        fun point(i: Int) = Offset(
-            x = if (values.size == 1) size.width / 2 else size.width * i / (values.size - 1),
-            y = (size.height * (1 - (values[i] - min) / range)).toFloat().coerceIn(6.dp.toPx(), size.height - 6.dp.toPx()),
-        )
-        for (i in 1 until values.size) {
-            drawLine(line, point(i - 1), point(i), 3.dp.toPx(), StrokeCap.Round)
-        }
-        values.indices.forEach { i -> drawCircle(line, 5.dp.toPx(), point(i)) }
     }
 }

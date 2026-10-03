@@ -30,6 +30,15 @@ interface ProgramDao {
 
 data class ExerciseBest(val finishedAtMs: Long, val bestLoadKg: Double?, val bestReps: Int)
 
+/** One working set with the date its workout finished — the raw material of the stats screen. */
+data class DatedSet(
+    val exerciseKey: String,
+    val exerciseName: String,
+    val reps: Int,
+    val loadKg: Double?,
+    val finishedAtMs: Long,
+)
+
 @Dao
 interface WorkoutDao {
     @Query("SELECT * FROM workouts WHERE finishedAtMs IS NULL ORDER BY startedAtMs DESC LIMIT 1")
@@ -87,4 +96,16 @@ interface WorkoutDao {
         """,
     )
     fun observeProgress(key: String): Flow<List<ExerciseBest>>
+
+    /** Every working set of every finished workout, oldest first — grouped per exercise by the stats screen. */
+    @Query(
+        """
+        SELECT s.exerciseKey AS exerciseKey, s.exerciseName AS exerciseName,
+               s.reps AS reps, s.loadKg AS loadKg, w.finishedAtMs AS finishedAtMs
+        FROM performed_sets s JOIN workouts w ON w.id = s.workoutId
+        WHERE s.type != 'Warmup' AND w.finishedAtMs IS NOT NULL
+        ORDER BY w.finishedAtMs
+        """,
+    )
+    fun observeAllWorkingSets(): Flow<List<DatedSet>>
 }

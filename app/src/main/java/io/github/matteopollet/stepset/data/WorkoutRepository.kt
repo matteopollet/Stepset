@@ -1,5 +1,6 @@
 package io.github.matteopollet.stepset.data
 
+import io.github.matteopollet.stepset.data.db.DatedSet
 import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.data.db.PerformedSetEntity
 import io.github.matteopollet.stepset.data.db.WorkoutDao
@@ -92,6 +93,9 @@ class WorkoutRepository(
     }
 
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = dao.observeProgress(exerciseKey(exerciseName))
+
+    /** Every working set ever logged, with its workout's finish date. */
+    val allWorkingSets: Flow<List<DatedSet>> = dao.observeAllWorkingSets()
 
     private fun encode(state: WorkoutState) = json.encodeToString(WorkoutState.serializer(), state)
 

@@ -11,9 +11,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -53,10 +55,12 @@ import io.github.matteopollet.stepset.ui.programs.ProgramDetailScreen
 import io.github.matteopollet.stepset.ui.programs.ProgramsScreen
 import io.github.matteopollet.stepset.ui.session.SessionScreen
 import io.github.matteopollet.stepset.ui.settings.SettingsScreen
+import io.github.matteopollet.stepset.ui.stats.StatsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable data object ProgramsRoute
 @Serializable data object HistoryRoute
+@Serializable data object StatsRoute
 @Serializable data object SettingsRoute
 @Serializable data class ProgramDetailRoute(val programId: Long)
 @Serializable data class ImportRoute(val sharedText: String? = null, val editProgramId: Long? = null)
@@ -67,6 +71,7 @@ private data class TopLevel(val route: Any, val label: Int, val icon: ImageVecto
 
 private val topLevels = listOf(
     TopLevel(ProgramsRoute, R.string.nav_programs, Icons.Outlined.FitnessCenter, Icons.Rounded.FitnessCenter),
+    TopLevel(StatsRoute, R.string.nav_stats, Icons.Outlined.QueryStats, Icons.Rounded.QueryStats),
     TopLevel(HistoryRoute, R.string.nav_history, Icons.Outlined.History, Icons.Rounded.History),
     TopLevel(SettingsRoute, R.string.nav_settings, Icons.Outlined.Settings, Icons.Rounded.Settings),
 )
@@ -131,6 +136,7 @@ fun StepsetApp(sharedText: String?, onSharedTextConsumed: () -> Unit) {
             composable<HistoryRoute> {
                 HistoryScreen(onOpenWorkout = { navController.navigate(WorkoutDetailRoute(it)) })
             }
+            composable<StatsRoute> { StatsScreen() }
             composable<SettingsRoute> { SettingsScreen() }
             composable<ProgramDetailRoute> { entry ->
                 val programId = entry.toRoute<ProgramDetailRoute>().programId
