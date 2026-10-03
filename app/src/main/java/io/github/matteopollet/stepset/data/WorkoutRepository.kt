@@ -5,9 +5,9 @@ import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.data.db.PerformedSetEntity
 import io.github.matteopollet.stepset.data.db.WorkoutDao
 import io.github.matteopollet.stepset.data.db.WorkoutEntity
-import io.github.matteopollet.stepset.data.db.exerciseKey
 import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.exerciseKey
 import io.github.matteopollet.stepset.domain.finish
 import io.github.matteopollet.stepset.domain.startWorkout
 import kotlinx.coroutines.flow.Flow

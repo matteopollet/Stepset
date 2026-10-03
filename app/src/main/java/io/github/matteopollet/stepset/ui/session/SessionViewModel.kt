@@ -4,14 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matteopollet.stepset.data.ActiveWorkout
 import io.github.matteopollet.stepset.data.LastPerformance
+import io.github.matteopollet.stepset.data.ProgramRepository
 import io.github.matteopollet.stepset.data.Settings
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.WorkoutRepository
-import io.github.matteopollet.stepset.data.db.exerciseKey
 import io.github.matteopollet.stepset.domain.PastSet
+import io.github.matteopollet.stepset.domain.SessionDiff
+import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.completeSet
+import io.github.matteopollet.stepset.domain.deviationFrom
+import io.github.matteopollet.stepset.domain.exerciseKey
+import io.github.matteopollet.stepset.domain.performedSession
 import io.github.matteopollet.stepset.domain.suggestNext
 import io.github.matteopollet.stepset.domain.updateDraft
 import io.github.matteopollet.stepset.session.ActiveWorkoutController
@@ -32,8 +37,20 @@ data class SessionUi(
     val lastTime: LastPerformance?,
 )
 
+/** What to do with the routine when the finished session no longer matches it. */
+enum class SyncChoice { Update, SaveAsNew, Keep }
+
+/** A workout that deviated from the session plan it started from, with the sync material. */
+data class FinishDeviation(
+    val programId: Long,
+    val plan: SessionPlan,
+    val diff: SessionDiff,
+    val performed: SessionPlan,
+)
+
 class SessionViewModel(
     private val controller: ActiveWorkoutController,
+    private val programs: ProgramRepository,
     workouts: WorkoutRepository,
     settings: SettingsRepository,
 ) : ViewModel() {
@@ -89,6 +106,33 @@ class SessionViewModel(
     }
 
     suspend fun finish(): Long? = controller.finish()
+
+    /**
+     * How the session that is about to finish deviates from the routine it started from,
+     * or null when it ran as planned (or has nothing to sync back).
+     */
+    suspend fun deviation(): FinishDeviation? {
+        val active = controller.active.value ?: return null
+        val programId = active.programId ?: return null
+        if (active.state.loggedSets.isEmpty()) return null
+        val stored = programs.get(programId) ?: return null
+        val plan = stored.program.sessions.firstOrNull { it.name == active.state.sessionName } ?: return null
+        val diff = active.state.deviationFrom(plan) ?: return null
+        return FinishDeviation(programId, plan, diff, active.state.performedSession(plan))
+    }
+
+    /** Finishes the workout, then writes the performed exercises back to the routine per [sync]. */
+    suspend fun finish(deviation: FinishDeviation, sync: SyncChoice): Long? {
+        val workoutId = controller.finish()
+        if (workoutId != null) {
+            when (sync) {
+                SyncChoice.Update -> programs.updateSession(deviation.programId, deviation.performed)
+                SyncChoice.SaveAsNew -> programs.addSessionCopy(deviation.programId, deviation.performed)
+                SyncChoice.Keep -> Unit
+            }
+        }
+        return workoutId
+    }
 
     suspend fun discard() = controller.discard()
 

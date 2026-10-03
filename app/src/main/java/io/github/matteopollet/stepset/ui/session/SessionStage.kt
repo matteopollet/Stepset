@@ -61,13 +61,13 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import io.github.matteopollet.stepset.R
 import io.github.matteopollet.stepset.data.LastPerformance
-import io.github.matteopollet.stepset.data.db.exerciseKey
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.PastSet
 import io.github.matteopollet.stepset.domain.Rest
 import io.github.matteopollet.stepset.domain.RestPhase
 import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.exerciseKey
 import io.github.matteopollet.stepset.domain.suggestNext
 import io.github.matteopollet.stepset.ui.common.MorphShape
 import io.github.matteopollet.stepset.ui.common.formatClock

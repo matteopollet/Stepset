@@ -3,6 +3,7 @@ package io.github.matteopollet.stepset.data
 import io.github.matteopollet.stepset.data.db.ProgramDao
 import io.github.matteopollet.stepset.data.db.ProgramEntity
 import io.github.matteopollet.stepset.domain.Program
+import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.format.DecodeResult
 import io.github.matteopollet.stepset.format.ProgramCodec
@@ -33,6 +34,27 @@ class ProgramRepository(
         } else {
             dao.insert(ProgramEntity(name = program.name, document = document, createdAtMs = now, updatedAtMs = now))
         }
+    }
+
+    /** Rewrites one session's exercises, keeping the program's other sessions untouched. */
+    suspend fun updateSession(id: Long, session: SessionPlan) {
+        val stored = get(id) ?: return
+        save(
+            stored.program.copy(
+                sessions = stored.program.sessions.map { if (it.name == session.name) session else it },
+            ),
+            id,
+        )
+    }
+
+    /** Appends a session under a name free in the program: "Push", "Push (2)", … */
+    suspend fun addSessionCopy(id: Long, session: SessionPlan) {
+        val stored = get(id) ?: return
+        val names = stored.program.sessions.mapTo(HashSet()) { it.name }
+        var name = session.name
+        var n = 1
+        while (name in names) name = "${session.name} (${++n})"
+        save(stored.program.copy(sessions = stored.program.sessions + session.copy(name = name)), id)
     }
 
     suspend fun delete(id: Long) = dao.delete(id)

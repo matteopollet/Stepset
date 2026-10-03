@@ -100,6 +100,13 @@
     <string name="next_reopen">Reprendre</string>
     <string name="next_skipped">Passé</string>
 
+    <!-- Finish sync sheet -->
+    <string name="finish_sync_title">La séance a changé par rapport à « %1$s »</string>
+    <string name="finish_sync_reordered">Ordre des exercices modifié</string>
+    <string name="finish_sync_update">Mettre à jour « %1$s »</string>
+    <string name="finish_sync_new">Enregistrer comme nouvelle séance</string>
+    <string name="finish_sync_keep">Laisser « %1$s » tel quel</string>
+
     <!-- Exercise dialogs -->
     <string name="swap_title">Remplacer %1$s</string>
     <string name="add_exercise_title">Ajouter un exercice</string>

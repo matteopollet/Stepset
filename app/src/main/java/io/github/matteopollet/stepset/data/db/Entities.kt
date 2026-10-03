@@ -58,6 +58,3 @@ data class PerformedSetEntity(
     val type: String,
     val completedAtMs: Long,
 )
-
-/** Normalizes an exercise name so "Bench Press " and "bench press" share their history. */
-fun exerciseKey(name: String): String = name.trim().lowercase().replace(Regex("\\s+"), " ")

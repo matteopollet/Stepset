@@ -104,7 +104,7 @@ fun SessionScreen(
     onBack: () -> Unit,
     onFinished: (workoutId: Long?) -> Unit,
 ) {
-    val viewModel = stepsetViewModel { SessionViewModel(it.activeWorkout, it.workouts, it.settings) }
+    val viewModel = stepsetViewModel { SessionViewModel(it.activeWorkout, it.programs, it.workouts, it.settings) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val workout = ui.workout
     val context = LocalContext.current
@@ -138,9 +138,18 @@ fun SessionScreen(
     var deleteTarget by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet>?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
 
+    var finishSync by remember { mutableStateOf<FinishDeviation?>(null) }
+
     fun finish() {
-        leaving = true
-        scope.launch { onFinished(viewModel.finish()) }
+        scope.launch {
+            val deviation = viewModel.deviation()
+            if (deviation == null) {
+                leaving = true
+                onFinished(viewModel.finish())
+            } else {
+                finishSync = deviation
+            }
+        }
     }
 
     fun openNumpad(field: NumpadField, target: NumpadTarget = NumpadTarget.Draft, completeOnConfirm: Boolean = false) {
@@ -344,6 +353,19 @@ fun SessionScreen(
             dismissButton = { TextButton(onClick = { sheet = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
         null -> Unit
+    }
+
+    finishSync?.let { deviation ->
+        FinishSyncSheet(
+            sessionName = deviation.plan.name,
+            diff = deviation.diff,
+            onDismiss = { finishSync = null },
+            onChoice = { choice ->
+                finishSync = null
+                leaving = true
+                scope.launch { onFinished(viewModel.finish(deviation, choice)) }
+            },
+        )
     }
 
     deleteTarget?.let { (run, set) ->

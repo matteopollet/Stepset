@@ -99,6 +99,13 @@
     <string name="next_reopen">Reopen</string>
     <string name="next_skipped">Skipped</string>
 
+    <!-- Finish sync sheet -->
+    <string name="finish_sync_title">Today differed from “%1$s”</string>
+    <string name="finish_sync_reordered">Exercise order changed</string>
+    <string name="finish_sync_update">Update “%1$s”</string>
+    <string name="finish_sync_new">Save as a new session</string>
+    <string name="finish_sync_keep">Leave “%1$s” unchanged</string>
+
     <!-- Exercise dialogs -->
     <string name="swap_title">Swap %1$s</string>
     <string name="add_exercise_title">Add an exercise</string>

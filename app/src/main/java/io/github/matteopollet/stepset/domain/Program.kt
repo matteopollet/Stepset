@@ -58,6 +58,9 @@ data class RepTarget(val min: Int, val max: Int = min, val amrap: Boolean = fals
 @Serializable
 enum class SetType { Normal, Warmup, Drop, Failure }
 
+/** Normalizes an exercise name so "Bench Press " and "bench press" share their history. */
+fun exerciseKey(name: String): String = name.trim().lowercase().replace(Regex("\\s+"), " ")
+
 @Serializable
 enum class WeightUnit(val kgPerUnit: Double) {
     Kg(1.0),
