@@ -5,7 +5,12 @@ import androidx.lifecycle.viewModelScope
 import io.github.matteopollet.stepset.data.ProgramRepository
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.StoredProgram
+import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.withAddedSession
+import io.github.matteopollet.stepset.domain.withCopiedSession
+import io.github.matteopollet.stepset.domain.withRenamedSession
+import io.github.matteopollet.stepset.domain.withoutSession
 import io.github.matteopollet.stepset.format.ExamplePrograms
 import io.github.matteopollet.stepset.session.ActiveWorkoutController
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,4 +63,20 @@ class ProgramDetailViewModel(
     suspend fun exportJson(): String? = programs.export(programId, unit.value)
 
     suspend fun delete() = programs.delete(programId)
+
+    /** Applies a session-list edit; a program left without any exercise would fail to decode. */
+    private suspend fun updateSessions(transform: (List<SessionPlan>) -> List<SessionPlan>) {
+        val stored = program.value ?: programs.get(programId) ?: return
+        val sessions = transform(stored.program.sessions)
+        if (sessions.none { it.exercises.isNotEmpty() }) return
+        programs.save(stored.program.copy(sessions = sessions), programId)
+    }
+
+    suspend fun addSession(name: String) = updateSessions { it.withAddedSession(name) }
+
+    suspend fun renameSession(index: Int, name: String) = updateSessions { it.withRenamedSession(index, name) }
+
+    suspend fun duplicateSession(index: Int) = updateSessions { it.withCopiedSession(index) }
+
+    suspend fun deleteSession(index: Int) = updateSessions { it.withoutSession(index) }
 }

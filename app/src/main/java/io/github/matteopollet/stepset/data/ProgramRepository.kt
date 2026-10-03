@@ -5,6 +5,7 @@ import io.github.matteopollet.stepset.data.db.ProgramEntity
 import io.github.matteopollet.stepset.domain.Program
 import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.freeSessionName
 import io.github.matteopollet.stepset.format.DecodeResult
 import io.github.matteopollet.stepset.format.ProgramCodec
 import kotlinx.coroutines.flow.Flow
@@ -50,11 +51,13 @@ class ProgramRepository(
     /** Appends a session under a name free in the program: "Push", "Push (2)", … */
     suspend fun addSessionCopy(id: Long, session: SessionPlan) {
         val stored = get(id) ?: return
-        val names = stored.program.sessions.mapTo(HashSet()) { it.name }
-        var name = session.name
-        var n = 1
-        while (name in names) name = "${session.name} (${++n})"
-        save(stored.program.copy(sessions = stored.program.sessions + session.copy(name = name)), id)
+        save(
+            stored.program.copy(
+                sessions = stored.program.sessions +
+                    session.copy(name = freeSessionName(session.name, stored.program.sessions.map { it.name })),
+            ),
+            id,
+        )
     }
 
     suspend fun delete(id: Long) = dao.delete(id)

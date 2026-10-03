@@ -61,6 +61,34 @@ enum class SetType { Normal, Warmup, Drop, Failure }
 /** Normalizes an exercise name so "Bench Press " and "bench press" share their history. */
 fun exerciseKey(name: String): String = name.trim().lowercase().replace(Regex("\\s+"), " ")
 
+/** A session name free inside [existing]: "Push", "Push (2)", "Push (3)", … */
+fun freeSessionName(base: String, existing: Collection<String>): String {
+    var name = base
+    var n = 1
+    while (name in existing) name = "$base (${++n})"
+    return name
+}
+
+fun List<SessionPlan>.withAddedSession(name: String): List<SessionPlan> =
+    this + SessionPlan(freeSessionName(name.trim(), map { it.name }), emptyList())
+
+fun List<SessionPlan>.withRenamedSession(index: Int, name: String): List<SessionPlan> =
+    mapIndexed { i, session ->
+        if (i != index) {
+            session
+        } else {
+            session.copy(name = freeSessionName(name.trim(), mapIndexedNotNull { j, s -> s.name.takeIf { j != i } }))
+        }
+    }
+
+fun List<SessionPlan>.withCopiedSession(index: Int): List<SessionPlan> =
+    getOrNull(index)?.let { source ->
+        toMutableList().apply { add(index + 1, source.copy(name = freeSessionName(source.name, map { it.name }))) }
+    } ?: this
+
+fun List<SessionPlan>.withoutSession(index: Int): List<SessionPlan> =
+    filterIndexed { i, _ -> i != index }
+
 @Serializable
 enum class WeightUnit(val kgPerUnit: Double) {
     Kg(1.0),

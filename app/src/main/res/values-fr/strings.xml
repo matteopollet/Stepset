@@ -107,6 +107,14 @@
     <string name="finish_sync_new">Enregistrer comme nouvelle séance</string>
     <string name="finish_sync_keep">Laisser « %1$s » tel quel</string>
 
+    <!-- Gestion des séances -->
+    <string name="session_add">Ajouter une séance</string>
+    <string name="session_rename">Renommer la séance</string>
+    <string name="session_duplicate">Dupliquer</string>
+    <string name="session_delete">Supprimer la séance</string>
+    <string name="session_delete_title">Supprimer « %1$s » ?</string>
+    <string name="session_delete_body">La séance et ses exercices sont retirés du programme. L\'historique des entraînements passés est conservé.</string>
+
     <!-- Exercise dialogs -->
     <string name="swap_title">Remplacer %1$s</string>
     <string name="add_exercise_title">Ajouter un exercice</string>

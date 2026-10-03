@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
@@ -32,21 +35,28 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +84,9 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
     var confirmDelete by remember { mutableStateOf(false) }
     var infoExercise by remember { mutableStateOf<ExercisePlan?>(null) }
     var pendingSession by remember { mutableIntStateOf(-1) }
+    var sessionMenu by remember { mutableIntStateOf(-1) }
+    var sessionNameRequest by remember { mutableStateOf<SessionNameRequest?>(null) }
+    var confirmDeleteSession by remember { mutableIntStateOf(-1) }
     val finishCurrentFirst = stringResource(R.string.finish_current_first)
 
     fun start(index: Int) = scope.launch {
@@ -151,15 +164,50 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                             modifier = Modifier.weight(1f).padding(top = 0.dp),
                         )
                         val startLabel = stringResource(R.string.action_start)
+                        val canStart = session.exercises.isNotEmpty()
                         if (sessionIndex == 0) {
-                            Button(onClick = { requestStart(sessionIndex) }, shapes = ButtonDefaults.shapes()) {
+                            Button(onClick = { requestStart(sessionIndex) }, shapes = ButtonDefaults.shapes(), enabled = canStart) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                                 Text(startLabel)
                             }
                         } else {
-                            FilledTonalButton(onClick = { requestStart(sessionIndex) }, shapes = ButtonDefaults.shapes()) {
+                            FilledTonalButton(onClick = { requestStart(sessionIndex) }, shapes = ButtonDefaults.shapes(), enabled = canStart) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                                 Text(startLabel)
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { sessionMenu = sessionIndex }) {
+                                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.action_more))
+                            }
+                            DropdownMenu(expanded = sessionMenu == sessionIndex, onDismissRequest = { sessionMenu = -1 }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.session_rename)) },
+                                    leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                                    onClick = {
+                                        sessionMenu = -1
+                                        sessionNameRequest = SessionNameRequest(sessionIndex, session.name)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.session_duplicate)) },
+                                    leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+                                    onClick = {
+                                        sessionMenu = -1
+                                        scope.launch { viewModel.duplicateSession(sessionIndex) }
+                                    },
+                                )
+                                val remaining = program.sessions.filterIndexed { i, _ -> i != sessionIndex }
+                                if (remaining.isNotEmpty() && remaining.any { it.exercises.isNotEmpty() }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.session_delete)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                                        onClick = {
+                                            sessionMenu = -1
+                                            confirmDeleteSession = sessionIndex
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -191,6 +239,15 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                     ) { Text(exercise.name) }
                 }
             }
+            item(key = "add-session") {
+                ListItem(
+                    onClick = { sessionNameRequest = SessionNameRequest(-1, "") },
+                    leadingContent = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    shapes = ListItemDefaults.segmentedShapes(0, 1),
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    modifier = Modifier.padding(top = 16.dp),
+                ) { Text(stringResource(R.string.session_add)) }
+            }
         }
     }
 
@@ -217,4 +274,75 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+
+    sessionNameRequest?.let { request ->
+        SessionNameDialog(
+            title = stringResource(if (request.index < 0) R.string.session_add else R.string.session_rename),
+            initial = request.current,
+            onDismiss = { sessionNameRequest = null },
+            onConfirm = { name ->
+                sessionNameRequest = null
+                scope.launch {
+                    if (request.index < 0) {
+                        viewModel.addSession(name)
+                    } else {
+                        viewModel.renameSession(request.index, name)
+                    }
+                }
+            },
+        )
+    }
+
+    if (confirmDeleteSession >= 0) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteSession = -1 },
+            title = {
+                Text(
+                    stringResource(
+                        R.string.session_delete_title,
+                        program.sessions.getOrNull(confirmDeleteSession)?.name.orEmpty(),
+                    ),
+                )
+            },
+            text = { Text(stringResource(R.string.session_delete_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val index = confirmDeleteSession
+                    confirmDeleteSession = -1
+                    scope.launch { viewModel.deleteSession(index) }
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteSession = -1 }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+/** A session-name prompt: index < 0 adds a session, otherwise renames the one at index. */
+private data class SessionNameRequest(val index: Int, val current: String)
+
+@Composable
+private fun SessionNameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initial) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.session_name)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
