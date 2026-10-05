@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
@@ -65,6 +66,11 @@ class StatsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
 
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = workouts.progress(exerciseName)
+
+    /** Forgets the exercise's sets from workouts finished before [beforeMs]. */
+    fun resetExercise(name: String, beforeMs: Long) {
+        viewModelScope.launch { workouts.resetExerciseBefore(name, beforeMs) }
+    }
 }
 
 /** Best working set per session, oldest first — the heaviest set, reps breaking ties. */

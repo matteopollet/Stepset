@@ -68,6 +68,20 @@ interface WorkoutDao {
     @Insert
     suspend fun insertSets(sets: List<PerformedSetEntity>)
 
+    /**
+     * Drops an exercise's sets from every workout finished before [beforeMs] — used to
+     * recalibrate stats and suggestions when old data isn't comparable (e.g. a different
+     * machine). The sets stay in each workout's stored document.
+     */
+    @Query(
+        """
+        DELETE FROM performed_sets WHERE exerciseKey = :key AND workoutId IN (
+            SELECT id FROM workouts WHERE finishedAtMs < :beforeMs
+        )
+        """,
+    )
+    suspend fun dropSetsBefore(key: String, beforeMs: Long)
+
     @Transaction
     suspend fun finish(workout: WorkoutEntity, sets: List<PerformedSetEntity>) {
         update(workout)

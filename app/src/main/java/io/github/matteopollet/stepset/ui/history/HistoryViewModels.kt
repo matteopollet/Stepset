@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class HistoryViewModel(
     private val workouts: WorkoutRepository,
@@ -40,6 +41,11 @@ class WorkoutDetailViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
 
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = workouts.progress(exerciseName)
+
+    /** Forgets the exercise's sets from workouts finished before [beforeMs]. */
+    fun resetExercise(name: String, beforeMs: Long) {
+        viewModelScope.launch { workouts.resetExerciseBefore(name, beforeMs) }
+    }
 
     suspend fun delete() = workouts.discard(workoutId)
 }

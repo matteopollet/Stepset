@@ -178,6 +178,12 @@
     <string name="history_timeline">Déroulé</string>
     <string name="history_timeline_hint">Chaque bloc dure le temps réel de l\'exercice ; les espaces sont le repos.</string>
     <string name="history_progress">Progression sur %1$s</string>
+    <string name="stats_reset_action">Recaler les records…</string>
+    <string name="stats_reset_title">Recaler les records</string>
+    <string name="stats_reset_body">Choisis la première séance qui compte. Les séries plus anciennes ne nourrissent plus les stats ni les suggestions — les séances restent dans ton historique.</string>
+    <string name="stats_reset_since">Depuis le %1$s</string>
+    <string name="stats_reset_all">Tout oublier</string>
+    <string name="stats_reset_confirm">Oublier les séries précédentes</string>
     <string name="share_workout">Partager la séance</string>
     <string name="share_history">Partager l\'historique</string>
     <string name="delete_workout">Supprimer la séance</string>

@@ -98,7 +98,11 @@ fun StatsScreen() {
     progressFor?.let { name ->
         val flow = remember(name) { viewModel.progress(name) }
         val points by flow.collectAsStateWithLifecycle(emptyList())
-        ExerciseProgressSheet(name, points, unit, onDismiss = { progressFor = null })
+        ExerciseProgressSheet(
+            name, points, unit,
+            onDismiss = { progressFor = null },
+            onResetBefore = { viewModel.resetExercise(name, it) },
+        )
     }
 }
 

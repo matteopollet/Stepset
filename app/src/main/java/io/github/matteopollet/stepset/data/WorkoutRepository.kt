@@ -138,6 +138,10 @@ class WorkoutRepository(
 
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = dao.observeProgress(exerciseKey(exerciseName))
 
+    /** Forgets an exercise's sets from workouts finished before [beforeMs] — see [WorkoutDao.dropSetsBefore]. */
+    suspend fun resetExerciseBefore(exerciseName: String, beforeMs: Long) =
+        dao.dropSetsBefore(exerciseKey(exerciseName), beforeMs)
+
     /** Every working set ever logged, with its workout's finish date. */
     val allWorkingSets: Flow<List<DatedSet>> = dao.observeAllWorkingSets()
 
