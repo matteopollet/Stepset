@@ -157,6 +157,10 @@
     <string name="review_title">Vérifie ton programme</string>
     <string name="review_body">Touche un exercice pour le corriger. Rien n\'est enregistré avant ta validation.</string>
     <string name="review_save">Enregistrer le programme</string>
+    <string name="import_history_title">Importer un historique</string>
+    <string name="import_history_body">%1$d séances trouvées — %2$d séries au total. Les séances déjà présentes sont ignorées.</string>
+    <string name="import_history_action">Importer ces séances</string>
+    <string name="import_history_done">%1$d nouvelles séances ajoutées à ton historique.</string>
     <string name="program_name">Nom du programme</string>
     <string name="session_name">Nom de la séance</string>
     <string name="edit_exercise">Modifier l\'exercice</string>

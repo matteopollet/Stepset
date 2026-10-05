@@ -82,7 +82,7 @@ object ProgramCodec {
         json.encodeToString(ProgramDocument.serializer(), program.toDocument(unit))
 
     /** Finds the outermost JSON object, tolerating Markdown fences and prose around it. */
-    private fun extractJsonObject(input: String): String? {
+    internal fun extractJsonObject(input: String): String? {
         val start = input.indexOf('{')
         val end = input.lastIndexOf('}')
         return if (start in 0..<end) input.substring(start, end + 1) else null
@@ -189,12 +189,12 @@ object ProgramCodec {
         return (minutes * 60 + seconds).takeIf { it > 0 }
     }
 
-    private fun parseUnit(unit: String?): WeightUnit = when (unit?.trim()?.lowercase()) {
+    internal fun parseUnit(unit: String?): WeightUnit = when (unit?.trim()?.lowercase()) {
         "lb", "lbs", "pound", "pounds" -> WeightUnit.Lb
         else -> WeightUnit.Kg
     }
 
-    private fun parseSetType(type: String?): SetType = when (type?.trim()?.lowercase()) {
+    internal fun parseSetType(type: String?): SetType = when (type?.trim()?.lowercase()) {
         "warmup", "warm-up", "warm up", "echauffement", "échauffement" -> SetType.Warmup
         "drop", "dropset", "drop set" -> SetType.Drop
         "failure", "echec", "échec" -> SetType.Failure

@@ -156,6 +156,10 @@
     <string name="review_title">Check your program</string>
     <string name="review_body">Tap an exercise to fix it. Nothing is saved until you confirm.</string>
     <string name="review_save">Save program</string>
+    <string name="import_history_title">Import history</string>
+    <string name="import_history_body">%1$d workouts found — %2$d sets in total. Workouts already in your history are skipped.</string>
+    <string name="import_history_action">Import these workouts</string>
+    <string name="import_history_done">%1$d new workouts added to your history.</string>
     <string name="program_name">Program name</string>
     <string name="session_name">Session name</string>
     <string name="edit_exercise">Edit exercise</string>

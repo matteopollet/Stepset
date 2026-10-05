@@ -5,12 +5,16 @@ import androidx.lifecycle.viewModelScope
 import io.github.matteopollet.stepset.data.ProgramRepository
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.StoredProgram
+import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.domain.ExercisePlan
 import io.github.matteopollet.stepset.domain.Program
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.format.DecodeError
 import io.github.matteopollet.stepset.format.DecodeResult
+import io.github.matteopollet.stepset.format.HistoryResult
 import io.github.matteopollet.stepset.format.ProgramCodec
+import io.github.matteopollet.stepset.format.WorkoutImport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,15 +30,18 @@ data class ImportUi(
     val error: DecodeError? = null,
     val fileError: Boolean = false,
     val review: Program? = null,
+    /** Workouts decoded from a `stepset.workout`/`stepset.history` document, pending import. */
+    val history: List<WorkoutState>? = null,
     /** Set when editing an existing program instead of importing a new one. */
     val editingId: Long? = null,
 )
 
-/** Import flow: raw text → decoded program → user review and fixes → saved program. */
+/** Import flow: raw text → decoded program or history → user review and fixes → saved. */
 class ImportViewModel(
     initialText: String?,
     editProgramId: Long?,
     private val programs: ProgramRepository,
+    private val workouts: WorkoutRepository,
     settings: SettingsRepository,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(ImportUi(text = initialText.orEmpty(), editingId = editProgramId))
@@ -63,11 +70,14 @@ class ImportViewModel(
     fun read() = _ui.update { state ->
         when (val result = ProgramCodec.decode(state.text)) {
             is DecodeResult.Success -> state.copy(review = result.program, error = null)
-            is DecodeResult.Failure -> state.copy(error = result.error)
+            is DecodeResult.Failure -> when (val history = WorkoutImport.decode(state.text)) {
+                is HistoryResult.Success -> state.copy(history = history.workouts, error = null)
+                is HistoryResult.Failure -> state.copy(error = result.error)
+            }
         }
     }
 
-    fun backToText() = _ui.update { if (it.editingId != null) it else it.copy(review = null) }
+    fun backToText() = _ui.update { if (it.editingId != null) it else it.copy(review = null, history = null) }
 
     fun renameProgram(name: String) = editReview { it.copy(name = name) }
 
@@ -113,6 +123,12 @@ class ImportViewModel(
             sessions = program.sessions.filter { it.exercises.isNotEmpty() },
         )
         viewModelScope.launch { onSaved(programs.save(cleaned, replaceId ?: _ui.value.editingId)) }
+    }
+
+    /** Inserts the decoded workouts into history; [onSaved] gets how many were new. */
+    fun saveHistory(onSaved: (Int) -> Unit) {
+        val states = _ui.value.history ?: return
+        viewModelScope.launch { onSaved(workouts.importHistory(states)) }
     }
 
     private fun editReview(transform: (Program) -> Program) = _ui.update { state ->

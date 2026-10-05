@@ -74,6 +74,13 @@ interface WorkoutDao {
         insertSets(sets)
     }
 
+    /** Inserts a finished workout and its sets; the generated id links the two. */
+    @Transaction
+    suspend fun importWorkout(workout: WorkoutEntity, sets: List<PerformedSetEntity>) {
+        val workoutId = insert(workout)
+        insertSets(sets.map { it.copy(workoutId = workoutId) })
+    }
+
     /** Sets of the most recent finished workout that included this exercise. */
     @Query(
         """

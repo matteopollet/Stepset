@@ -87,6 +87,50 @@ class WorkoutRepository(
 
     suspend fun discard(id: Long) = dao.delete(id)
 
+    /**
+     * Inserts decoded workouts into history, skipping empty ones and any already present
+     * (same start time and session name), so re-importing the same document is a no-op.
+     * Returns how many were actually added.
+     */
+    suspend fun importHistory(states: List<WorkoutState>): Int {
+        val existing = dao.finished().mapTo(HashSet()) { it.startedAtMs to it.sessionName }
+        var imported = 0
+        for (state in states) {
+            if (state.loggedSets.isEmpty() || !existing.add(state.startedAtMs to state.sessionName)) continue
+            val sets = state.exercises.filter { it.logged.isNotEmpty() }.flatMapIndexed { order, run ->
+                run.logged.mapIndexed { index, set ->
+                    PerformedSetEntity(
+                        workoutId = 0, // rebound to the generated id inside the transaction
+                        exerciseName = run.name,
+                        exerciseKey = exerciseKey(run.name),
+                        exerciseOrder = order,
+                        setIndex = index,
+                        reps = set.reps,
+                        loadKg = set.loadKg,
+                        rir = set.rir,
+                        type = set.type.name,
+                        completedAtMs = set.completedAtMs,
+                    )
+                }
+            }
+            dao.importWorkout(
+                WorkoutEntity(
+                    programId = null,
+                    programName = state.programName,
+                    sessionName = state.sessionName,
+                    startedAtMs = state.startedAtMs,
+                    finishedAtMs = state.finishedAtMs,
+                    stateJson = encode(state),
+                    volumeKg = state.volumeKg,
+                    setCount = state.loggedSets.size,
+                ),
+                sets,
+            )
+            imported++
+        }
+        return imported
+    }
+
     suspend fun lastPerformance(exerciseName: String): LastPerformance? {
         val key = exerciseKey(exerciseName)
         return dao.lastSetsFor(key).takeIf { it.isNotEmpty() }?.let { LastPerformance(key, it) }

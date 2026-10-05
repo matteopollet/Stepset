@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -63,21 +64,31 @@ import io.github.matteopollet.stepset.domain.ExercisePlan
 import io.github.matteopollet.stepset.domain.RepTarget
 import io.github.matteopollet.stepset.domain.SetPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.format.DecodeError
 import io.github.matteopollet.stepset.format.ExamplePrograms
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.planSummary
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun ImportScreen(initialText: String?, editProgramId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
-    val viewModel = stepsetViewModel { ImportViewModel(initialText, editProgramId, it.programs, it.settings) }
+    val viewModel = stepsetViewModel { ImportViewModel(initialText, editProgramId, it.programs, it.workouts, it.settings) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val unit by viewModel.unit.collectAsStateWithLifecycle()
 
     val review = ui.review
+    val history = ui.history
     when {
+        history != null -> {
+            BackHandler(onBack = viewModel::backToText)
+            HistoryStep(history, viewModel, onBack = viewModel::backToText, onDone = onBack)
+        }
         review != null -> {
             val dismiss = if (ui.editingId != null) onBack else viewModel::backToText
             BackHandler(onBack = dismiss)
@@ -328,5 +339,71 @@ private fun ReviewStep(
                 }) { Text(stringResource(R.string.action_save_new)) }
             },
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HistoryStep(
+    states: List<WorkoutState>,
+    viewModel: ImportViewModel,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+) {
+    var importedCount by remember { mutableStateOf<Int?>(null) }
+    var importing by remember { mutableStateOf(false) }
+    val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
+    val zone = ZoneId.systemDefault()
+    StepsetScaffold(
+        title = stringResource(R.string.import_history_title),
+        onBack = onBack,
+        bottomBar = {
+            Button(
+                onClick = {
+                    if (importedCount != null) onDone()
+                    else {
+                        importing = true
+                        viewModel.saveHistory {
+                            importing = false
+                            importedCount = it
+                        }
+                    }
+                },
+                enabled = !importing,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(64.dp),
+            ) {
+                Text(
+                    stringResource(if (importedCount != null) R.string.action_done else R.string.import_history_action),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        },
+    ) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            item {
+                Text(
+                    importedCount?.let { stringResource(R.string.import_history_done, it) }
+                        ?: stringResource(R.string.import_history_body, states.size, states.sumOf { it.loggedSets.size }),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 16.dp),
+                )
+            }
+            itemsIndexed(states, key = { i, _ -> "workout-$i" }) { index, state ->
+                ListItem(
+                    overlineContent = state.programName?.let { { Text(it) } },
+                    supportingContent = {
+                        val sets = state.loggedSets.size
+                        Text("${dateFormatter.format(Instant.ofEpochMilli(state.startedAtMs).atZone(zone))} · ${pluralStringResource(R.plurals.sets_count, sets, sets)}")
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(index, states.size),
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                ) { Text(state.sessionName) }
+            }
+        }
     }
 }
