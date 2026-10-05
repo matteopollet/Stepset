@@ -99,10 +99,18 @@ class WorkoutTransitionsTest {
     }
 
     @Test
-    fun `rep ranges propose the top of the range and AMRAP the previous count`() {
+    fun `rep ranges propose the top of the range on the first set, then repeat what was logged`() {
         var state = start().selectExercise(incline)
         assertEquals(10, state.current!!.nextDraft.reps)
-        state = state.selectExercise(dips)
+        state = state.updateDraft(reps = 10).completeSet(1)
+        assertEquals(10, state.exercise(incline)!!.nextDraft.reps)
+        state = state.updateDraft(reps = 9).completeSet(2)
+        assertEquals(9, state.exercise(incline)!!.nextDraft.reps)
+    }
+
+    @Test
+    fun `AMRAP proposes the previous count`() {
+        var state = start().selectExercise(dips)
         assertTrue(state.current!!.needsReps)
         state = state.updateDraft(reps = 15).completeSet(1)
         assertEquals(15, state.exercise(dips)!!.nextDraft.reps)

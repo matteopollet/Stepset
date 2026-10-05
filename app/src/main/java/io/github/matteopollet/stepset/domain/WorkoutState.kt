@@ -69,6 +69,8 @@ data class ExerciseRun(
     /**
      * Values proposed for the next set. A load the user adjusted earlier carries over
      * as long as the plan keeps the same load, so lowering the weight once sticks.
+     * Reps repeat the previous set — matching it under accumulating fatigue is the
+     * realistic ask — or fall back to the plan target when nothing was logged yet.
      */
     val nextDraft: SetDraft
         get() = draft ?: run {
@@ -79,8 +81,8 @@ data class ExerciseRun(
                 lastLogged != null && previousPlan?.loadKg == plan.loadKg -> lastLogged.loadKg
                 else -> plan.loadKg ?: lastLogged?.loadKg
             }
-            val reps = plan.reps?.let { if (it.amrap) lastLogged?.reps ?: it.min else it.max }
-                ?: lastLogged?.reps
+            val reps = lastLogged?.reps
+                ?: plan.reps?.let { if (it.amrap) it.min else it.max }
                 ?: DEFAULT_REPS
             SetDraft(reps = reps, loadKg = load, rir = plan.rir, type = plan.type)
         }
