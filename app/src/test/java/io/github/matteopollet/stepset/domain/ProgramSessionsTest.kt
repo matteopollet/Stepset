@@ -43,4 +43,31 @@ class ProgramSessionsTest {
         assertEquals(listOf("Pull"), sessions.withoutSession(0).map { it.name })
         assertEquals(sessions, sessions.withoutSession(5))
     }
+
+    private val ppl = listOf(
+        SessionPlan("Push", listOf(ExercisePlan("Bench", List(1) { SetPlan() }))),
+        SessionPlan("Pull", listOf(ExercisePlan("Row", List(1) { SetPlan() }))),
+        SessionPlan("Legs", listOf(ExercisePlan("Squat", List(1) { SetPlan() }))),
+    )
+
+    @Test
+    fun `the session after the last one done is suggested`() {
+        assertEquals(0, nextSessionIndex(ppl, listOf("Legs", "Pull")))
+        assertEquals(2, nextSessionIndex(ppl, listOf("Pull", "Push")))
+        assertEquals(0, nextSessionIndex(ppl, listOf("Legs", "Pull", "Legs")))
+    }
+
+    @Test
+    fun `with no match the first session is suggested`() {
+        assertEquals(0, nextSessionIndex(ppl, emptyList()))
+        assertEquals(0, nextSessionIndex(ppl, listOf("Cardio")))
+    }
+
+    @Test
+    fun `empty sessions are skipped in the rotation`() {
+        val withEmpty = ppl.toMutableList().apply { add(1, SessionPlan("Optional", emptyList())) }
+        assertEquals(2, nextSessionIndex(withEmpty, listOf("Push")))
+        assertEquals(0, nextSessionIndex(withEmpty, listOf("Legs")))
+        assertEquals(null, nextSessionIndex(listOf(SessionPlan("Empty", emptyList())), emptyList()))
+    }
 }

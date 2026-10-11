@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.matteopollet.stepset.domain.WeightUnit
@@ -15,6 +16,8 @@ data class Settings(
     val defaultRestSeconds: Int = 90,
     val keepScreenOn: Boolean = true,
     val vibrate: Boolean = true,
+    /** The program whose sessions rotate on the home screen's next-up suggestion. */
+    val routineProgramId: Long? = null,
 )
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -25,6 +28,7 @@ class SettingsRepository(private val context: Context) {
         val defaultRest = intPreferencesKey("default_rest_seconds")
         val keepScreenOn = booleanPreferencesKey("keep_screen_on")
         val vibrate = booleanPreferencesKey("vibrate")
+        val routineProgram = longPreferencesKey("routine_program_id")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { prefs ->
@@ -34,6 +38,7 @@ class SettingsRepository(private val context: Context) {
             defaultRestSeconds = prefs[Keys.defaultRest] ?: defaults.defaultRestSeconds,
             keepScreenOn = prefs[Keys.keepScreenOn] ?: defaults.keepScreenOn,
             vibrate = prefs[Keys.vibrate] ?: defaults.vibrate,
+            routineProgramId = prefs[Keys.routineProgram],
         )
     }
 
@@ -41,4 +46,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDefaultRest(seconds: Int) = context.dataStore.edit { it[Keys.defaultRest] = seconds }
     suspend fun setKeepScreenOn(enabled: Boolean) = context.dataStore.edit { it[Keys.keepScreenOn] = enabled }
     suspend fun setVibrate(enabled: Boolean) = context.dataStore.edit { it[Keys.vibrate] = enabled }
+    suspend fun setRoutine(programId: Long?) = context.dataStore.edit {
+        if (programId != null) it[Keys.routineProgram] = programId else it.remove(Keys.routineProgram)
+    }
 }

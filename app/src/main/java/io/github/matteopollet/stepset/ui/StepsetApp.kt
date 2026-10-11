@@ -131,6 +131,7 @@ fun StepsetApp(sharedText: String?, onSharedTextConsumed: () -> Unit) {
                 ProgramsScreen(
                     onOpenProgram = { navController.navigate(ProgramDetailRoute(it)) },
                     onImport = { navController.navigate(ImportRoute()) },
+                    onStarted = ::openSession,
                 )
             }
             composable<HistoryRoute> {

@@ -89,6 +89,21 @@ fun List<SessionPlan>.withCopiedSession(index: Int): List<SessionPlan> =
 fun List<SessionPlan>.withoutSession(index: Int): List<SessionPlan> =
     filterIndexed { i, _ -> i != index }
 
+/**
+ * The session to run next in the rotation: the one that follows the most recent entry of
+ * [recentSessionNames] (newest first) naming a session here, cycling back to the start.
+ * Sessions without exercises are skipped — they cannot be started. With no match at
+ * all, the first runnable session wins.
+ */
+fun nextSessionIndex(sessions: List<SessionPlan>, recentSessionNames: List<String>): Int? {
+    val runnable = sessions.indices.filter { sessions[it].exercises.isNotEmpty() }
+    if (runnable.isEmpty()) return null
+    val lastIndex = recentSessionNames.firstNotNullOfOrNull { name ->
+        sessions.indexOfFirst { it.name == name }.takeIf { it >= 0 }
+    } ?: -1
+    return runnable.firstOrNull { it > lastIndex } ?: runnable.first()
+}
+
 @Serializable
 enum class WeightUnit(val kgPerUnit: Double) {
     Kg(1.0),

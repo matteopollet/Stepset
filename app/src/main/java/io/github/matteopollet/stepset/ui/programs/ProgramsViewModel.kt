@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.matteopollet.stepset.data.ProgramRepository
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.StoredProgram
+import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.nextSessionIndex
 import io.github.matteopollet.stepset.domain.withAddedSession
 import io.github.matteopollet.stepset.domain.withCopiedSession
 import io.github.matteopollet.stepset.domain.withRenamedSession
@@ -21,17 +23,53 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class ProgramsUi(val programs: List<StoredProgram>? = null, val unit: WeightUnit = WeightUnit.Kg)
+/** The session the routine suggests next on the home screen. */
+data class SessionSuggestion(
+    val programId: Long,
+    val programName: String,
+    val sessionIndex: Int,
+    val session: SessionPlan,
+)
+
+data class ProgramsUi(
+    val programs: List<StoredProgram>? = null,
+    val unit: WeightUnit = WeightUnit.Kg,
+    val routineId: Long? = null,
+    val next: SessionSuggestion? = null,
+)
 
 class ProgramsViewModel(
     private val programs: ProgramRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
+    private val workouts: WorkoutRepository,
+    private val controller: ActiveWorkoutController,
 ) : ViewModel() {
-    val ui: StateFlow<ProgramsUi> = combine(programs.programs, settings.settings) { list, prefs -> ProgramsUi(list, prefs.unit) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgramsUi())
+    val ui: StateFlow<ProgramsUi> = combine(programs.programs, settings.settings, workouts.history) { list, prefs, history ->
+        val routine = list?.firstOrNull { it.id == prefs.routineProgramId }
+        val next = routine?.let { stored ->
+            // Where the pointer is: own workouts when they exist, any matching name otherwise
+            // (covers imported history, which carries no program id).
+            val own = history.filter { it.programId == stored.id }
+            val names = (if (own.isNotEmpty()) own else history).map { it.sessionName }
+            nextSessionIndex(stored.program.sessions, names)?.let { index ->
+                SessionSuggestion(stored.id, stored.program.name, index, stored.program.sessions[index])
+            }
+        }
+        ProgramsUi(list, prefs.unit, prefs.routineProgramId, next)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgramsUi())
 
     fun addExample(french: Boolean, onAdded: (Long) -> Unit) {
         viewModelScope.launch { onAdded(programs.save(ExamplePrograms.pushPullLegs(french))) }
+    }
+
+    suspend fun start(suggestion: SessionSuggestion): StartResult {
+        if (controller.active.value != null) return StartResult.AnotherInProgress
+        // Re-read the program: the suggestion may predate an edit.
+        val session = programs.get(suggestion.programId)?.program?.sessions?.getOrNull(suggestion.sessionIndex)
+            ?.takeIf { it.exercises.isNotEmpty() }
+            ?: return StartResult.AnotherInProgress
+        controller.start(suggestion.programId, suggestion.programName, session, settings.settings.first().defaultRestSeconds)
+        return StartResult.Started
     }
 }
 
@@ -52,6 +90,9 @@ class ProgramDetailViewModel(
     val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
 
+    val isRoutine: StateFlow<Boolean> = settings.settings.map { it.routineProgramId == programId }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     suspend fun start(sessionIndex: Int): StartResult {
         if (controller.active.value != null) return StartResult.AnotherInProgress
         val stored = program.value ?: programs.get(programId) ?: return StartResult.AnotherInProgress
@@ -59,6 +100,8 @@ class ProgramDetailViewModel(
         controller.start(programId, stored.program.name, session, settings.settings.first().defaultRestSeconds)
         return StartResult.Started
     }
+
+    suspend fun setRoutine(routine: Boolean) = settings.setRoutine(if (routine) programId else null)
 
     suspend fun exportJson(): String? = programs.export(programId, unit.value)
 

@@ -46,6 +46,10 @@
     <string name="action_import">Import a program</string>
     <string name="action_try_example">Try the example program</string>
     <string name="action_start">Start</string>
+    <string name="next_session_label">Next up</string>
+    <string name="routine_set">Set as routine</string>
+    <string name="routine_unset">Stop using as routine</string>
+    <string name="routine_current">Current routine</string>
     <string name="action_export">Export JSON</string>
     <string name="action_delete_program">Delete program</string>
     <string name="delete_program_title">Delete %1$s?</string>

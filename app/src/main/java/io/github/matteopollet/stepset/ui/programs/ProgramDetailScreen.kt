@@ -1,10 +1,6 @@
 package io.github.matteopollet.stepset.ui.programs
 
-import android.Manifest
 import android.content.Intent
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +12,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -66,6 +63,7 @@ import io.github.matteopollet.stepset.ui.common.ExerciseInfoSheet
 import io.github.matteopollet.stepset.ui.common.SectionHeader
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.planSummary
+import io.github.matteopollet.stepset.ui.common.rememberSessionStarter
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import kotlinx.coroutines.launch
 
@@ -77,13 +75,13 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
     }
     val stored by viewModel.program.collectAsStateWithLifecycle()
     val unit by viewModel.unit.collectAsStateWithLifecycle()
+    val isRoutine by viewModel.isRoutine.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var infoExercise by remember { mutableStateOf<ExercisePlan?>(null) }
-    var pendingSession by remember { mutableIntStateOf(-1) }
     var sessionMenu by remember { mutableIntStateOf(-1) }
     var sessionNameRequest by remember { mutableStateOf<SessionNameRequest?>(null) }
     var confirmDeleteSession by remember { mutableIntStateOf(-1) }
@@ -96,19 +94,7 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
         }
     }
 
-    // Ask for notifications once, right before the first workout: the rest timer lives there.
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (pendingSession >= 0) start(pendingSession)
-    }
-
-    fun requestStart(index: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pendingSession = index
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            start(index)
-        }
-    }
+    val requestStart = rememberSessionStarter<Int> { start(it) }
 
     val program = stored?.program ?: return
     val exportTitle = stringResource(R.string.export_title, program.name)
@@ -135,6 +121,14 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.action_more))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (isRoutine) R.string.routine_unset else R.string.routine_set)) },
+                        leadingIcon = { Icon(Icons.Rounded.Autorenew, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            scope.launch { viewModel.setRoutine(!isRoutine) }
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.edit_program_title)) },
                         leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
