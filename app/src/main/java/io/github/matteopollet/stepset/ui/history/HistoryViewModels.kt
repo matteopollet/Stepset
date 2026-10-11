@@ -2,6 +2,7 @@ package io.github.matteopollet.stepset.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.matteopollet.stepset.data.HistoryFilter
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.data.db.ExerciseBest
@@ -27,7 +28,8 @@ class HistoryViewModel(
     val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
 
-    suspend fun exportJson(): String = WorkoutExport.exportHistoryJson(workouts.finishedStates(), unit.value)
+    suspend fun exportJson(filter: HistoryFilter = HistoryFilter.All): String =
+        WorkoutExport.exportHistoryJson(workouts.finishedStates(filter), unit.value)
 }
 
 class WorkoutDetailViewModel(

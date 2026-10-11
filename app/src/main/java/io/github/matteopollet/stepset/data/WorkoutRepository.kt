@@ -18,6 +18,14 @@ data class ActiveWorkout(val id: Long, val programId: Long?, val state: WorkoutS
 
 data class LastPerformance(val exerciseKey: String, val sets: List<PerformedSetEntity>)
 
+/** Which finished workouts an export covers. */
+sealed interface HistoryFilter {
+    data object All : HistoryFilter
+    data class Last(val count: Int) : HistoryFilter
+    data class Since(val fromMs: Long) : HistoryFilter
+    data class Selection(val ids: Set<Long>) : HistoryFilter
+}
+
 class WorkoutRepository(
     private val dao: WorkoutDao,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -30,8 +38,16 @@ class WorkoutRepository(
 
     fun observe(id: Long): Flow<WorkoutState?> = dao.observe(id).map { it?.decodeState() }
 
-    /** Decoded states of every finished workout, newest first — for the history export. */
-    suspend fun finishedStates(): List<WorkoutState> = dao.finished().map { it.decodeState() }
+    /** Decoded states of the finished workouts covered by [filter], newest first — for the export. */
+    suspend fun finishedStates(filter: HistoryFilter = HistoryFilter.All): List<WorkoutState> =
+        dao.finished().let { workouts ->
+            when (filter) {
+                HistoryFilter.All -> workouts
+                is HistoryFilter.Last -> workouts.take(filter.count)
+                is HistoryFilter.Since -> workouts.filter { (it.finishedAtMs ?: it.startedAtMs) >= filter.fromMs }
+                is HistoryFilter.Selection -> workouts.filter { it.id in filter.ids }
+            }
+        }.map { it.decodeState() }
 
     suspend fun start(programId: Long?, programName: String?, session: SessionPlan, defaultRestSeconds: Int): Long {
         val state = startWorkout(programName, session, defaultRestSeconds, clock())

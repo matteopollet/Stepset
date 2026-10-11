@@ -191,6 +191,20 @@
     <string name="stats_reset_confirm">Forget earlier sets</string>
     <string name="share_workout">Share workout</string>
     <string name="share_history">Share history</string>
+    <string name="export_all">The whole history</string>
+    <string name="export_last">The last sessions…</string>
+    <string name="export_last_title">How many sessions?</string>
+    <string name="export_count_label">Sessions</string>
+    <string name="export_since">Since a date…</string>
+    <string name="export_pick">Pick sessions…</string>
+    <plurals name="history_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="share_selection">
+        <item quantity="one">Share %1$d session</item>
+        <item quantity="other">Share %1$d sessions</item>
+    </plurals>
     <string name="delete_workout">Delete workout</string>
     <string name="delete_workout_title">Delete this workout?</string>
     <string name="delete_workout_body">It will be removed from your history and progression.</string>

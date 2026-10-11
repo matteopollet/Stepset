@@ -192,6 +192,22 @@
     <string name="stats_reset_confirm">Oublier les séries précédentes</string>
     <string name="share_workout">Partager la séance</string>
     <string name="share_history">Partager l\'historique</string>
+    <string name="export_all">Tout l\'historique</string>
+    <string name="export_last">Les dernières séances…</string>
+    <string name="export_last_title">Combien de séances ?</string>
+    <string name="export_count_label">Séances</string>
+    <string name="export_since">Depuis une date…</string>
+    <string name="export_pick">Choisir des séances…</string>
+    <plurals name="history_selected">
+        <item quantity="one">%1$d sélectionnée</item>
+        <item quantity="many">%1$d sélectionnées</item>
+        <item quantity="other">%1$d sélectionnées</item>
+    </plurals>
+    <plurals name="share_selection">
+        <item quantity="one">Partager %1$d séance</item>
+        <item quantity="many">Partager %1$d séances</item>
+        <item quantity="other">Partager %1$d séances</item>
+    </plurals>
     <string name="delete_workout">Supprimer la séance</string>
     <string name="delete_workout_title">Supprimer cette séance ?</string>
     <string name="delete_workout_body">Elle sera retirée de ton historique et de ta progression.</string>
