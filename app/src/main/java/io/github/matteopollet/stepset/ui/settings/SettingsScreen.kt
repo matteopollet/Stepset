@@ -91,7 +91,7 @@ fun SettingsScreen() {
                 ListItem(
                     onClick = { pickRest = true },
                     supportingContent = { Text(stringResource(R.string.settings_default_rest_value, formatClock(settings.defaultRestSeconds.toLong()))) },
-                    shapes = ListItemDefaults.segmentedShapes(0, 3),
+                    shapes = ListItemDefaults.segmentedShapes(0, 4),
                     colors = colors,
                 ) { Text(stringResource(R.string.settings_default_rest)) }
             }
@@ -111,6 +111,15 @@ fun SettingsScreen() {
                     checked = settings.vibrate,
                     onChange = { scope.launch { repository.setVibrate(it) } },
                     index = 2,
+                )
+            }
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.settings_sound),
+                    body = stringResource(R.string.settings_sound_body),
+                    checked = settings.sound,
+                    onChange = { scope.launch { repository.setSound(it) } },
+                    index = 3,
                 )
             }
 
@@ -174,7 +183,7 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (
         onCheckedChange = onChange,
         supportingContent = { Text(body) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        shapes = ListItemDefaults.segmentedShapes(index, 3),
+        shapes = ListItemDefaults.segmentedShapes(index, 4),
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) { Text(title) }
 }

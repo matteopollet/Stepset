@@ -7,6 +7,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -19,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.matteopollet.stepset.MainActivity
 import io.github.matteopollet.stepset.R
 import io.github.matteopollet.stepset.StepsetApplication
+import io.github.matteopollet.stepset.data.Settings
 import io.github.matteopollet.stepset.domain.Rest
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.completeSet
@@ -32,8 +36,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Keeps the workout alive while the phone is locked or in a pocket: an ongoing
- * notification with the rest countdown, lock-screen actions, and vibrations when
- * rest is almost over and over.
+ * notification with the rest countdown, lock-screen actions, and vibration/sound
+ * alerts when rest is almost over and over.
  */
 class WorkoutService : LifecycleService() {
 
@@ -47,14 +51,14 @@ class WorkoutService : LifecycleService() {
         lifecycleScope.launch {
             container.activeWorkout.loaded.first { it }
             combine(container.activeWorkout.active, container.settings.settings) { active, settings ->
-                active?.state to settings.vibrate
-            }.distinctUntilChanged().collect { (state, vibrate) ->
+                active?.state to settings
+            }.distinctUntilChanged().collect { (state, settings) ->
                 if (state == null) {
                     stopSelf()
                     return@collect
                 }
                 show(state)
-                scheduleRestAlerts(state.rest, state, vibrate)
+                scheduleRestAlerts(state.rest, state, settings)
             }
         }
     }
@@ -124,7 +128,7 @@ class WorkoutService : LifecycleService() {
         return builder.build()
     }
 
-    private fun scheduleRestAlerts(rest: Rest?, state: WorkoutState, vibrate: Boolean) {
+    private fun scheduleRestAlerts(rest: Rest?, state: WorkoutState, settings: Settings) {
         restAlerts?.cancel()
         if (rest == null) return
         restAlerts = lifecycleScope.launch {
@@ -132,13 +136,34 @@ class WorkoutService : LifecycleService() {
             val untilAlmost = almostAt - System.currentTimeMillis()
             if (untilAlmost > 0) {
                 delay(untilAlmost)
-                if (vibrate) vibrate(longArrayOf(0, 60))
+                if (settings.vibrate) vibrate(longArrayOf(0, 60))
             }
             val untilEnd = rest.endsAtMs - System.currentTimeMillis()
             if (untilEnd > 0) {
                 delay(untilEnd)
-                if (vibrate) vibrate(longArrayOf(0, 250, 120, 250))
+                if (settings.vibrate) vibrate(longArrayOf(0, 250, 120, 250))
+                if (settings.sound) ding()
                 show(state)
+            }
+        }
+    }
+
+    /** The user's notification ding on the alarm stream, so it reaches earphones even on silent. */
+    private fun ding() {
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
+        runCatching {
+            MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                setDataSource(this@WorkoutService, uri)
+                setOnCompletionListener { it.release() }
+                setOnErrorListener { player, _, _ -> player.release(); true }
+                prepare()
+                start()
             }
         }
     }

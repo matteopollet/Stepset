@@ -252,6 +252,8 @@
     <string name="settings_keep_screen_on_body">Readable from the bench without touching the phone</string>
     <string name="settings_vibrate">Vibrate at the end of rest</string>
     <string name="settings_vibrate_body">A short buzz 10 s before, a longer one when rest is over</string>
+    <string name="settings_sound">Ding at the end of rest</string>
+    <string name="settings_sound_body">Your notification sound in your earphones, even if the phone is on silent</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_body">Follows your system; change it in Android settings</string>
     <string name="settings_about">About</string>

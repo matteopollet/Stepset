@@ -259,6 +259,8 @@
     <string name="settings_keep_screen_on_body">Lisible depuis le banc sans toucher au téléphone</string>
     <string name="settings_vibrate">Vibrer à la fin du repos</string>
     <string name="settings_vibrate_body">Une vibration courte 10 s avant, une plus longue à la fin</string>
+    <string name="settings_sound">Ding à la fin du repos</string>
+    <string name="settings_sound_body">Ton son de notification dans tes écouteurs, même si le téléphone est en silencieux</string>
     <string name="settings_language">Langue</string>
     <string name="settings_language_body">Suit ton système ; modifiable dans les réglages Android</string>
     <string name="settings_about">À propos</string>
