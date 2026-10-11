@@ -72,18 +72,23 @@ fun WorkoutState.updateDraft(
     return replace(run.copy(planned = planned, draft = draft.copy(reps = reps ?: draft.reps, loadKg = newLoad)))
 }
 
-/** Corrects a set that was already logged, typically during the following rest. */
+/** Corrects a set that was already logged — during the rest, or later from the history. */
 fun WorkoutState.editSet(
     exerciseId: Long,
     setId: Long,
     reps: Int? = null,
     loadKg: Double? = null,
+    clearLoad: Boolean = false,
     rir: Int? = null,
 ): WorkoutState = updateRun(exerciseId) { run ->
     run.copy(
         logged = run.logged.map { set ->
             if (set.id == setId) {
-                set.copy(reps = reps ?: set.reps, loadKg = loadKg ?: set.loadKg, rir = rir ?: set.rir)
+                set.copy(
+                    reps = reps ?: set.reps,
+                    loadKg = if (clearLoad) null else loadKg ?: set.loadKg,
+                    rir = rir ?: set.rir,
+                )
             } else {
                 set
             }

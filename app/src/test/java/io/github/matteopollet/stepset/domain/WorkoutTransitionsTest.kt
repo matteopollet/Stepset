@@ -48,6 +48,16 @@ class WorkoutTransitionsTest {
     }
 
     @Test
+    fun `a corrected set can drop to bodyweight`() {
+        var state = start().completeSet(1)
+        val set = state.exercise(bench)!!.logged.single()
+        state = state.editSet(bench, set.id, reps = 15, clearLoad = true)
+        val edited = state.exercise(bench)!!.logged.single()
+        assertEquals(15, edited.reps)
+        assertNull(edited.loadKg)
+    }
+
+    @Test
     fun `stopping after three sets moves on to the next exercise`() {
         val state = start().completeSet(1).completeSet(2).completeSet(3).finishExercise(bench)
         assertEquals(ExerciseStatus.Done, state.exercise(bench)!!.status)

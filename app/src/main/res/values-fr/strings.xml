@@ -178,6 +178,8 @@
     <string name="history_timeline">Déroulé</string>
     <string name="history_timeline_hint">Chaque bloc dure le temps réel de l\'exercice ; les espaces sont le repos.</string>
     <string name="history_progress">Progression sur %1$s</string>
+    <string name="history_edit_hint">Touche une série pour la corriger.</string>
+    <string name="history_edit_set" tools:ignore="PluralsCandidate">Modifier la série %1$d</string>
     <string name="stats_reset_action">Recaler les records…</string>
     <string name="stats_reset_title">Recaler les records</string>
     <string name="stats_reset_body">Choisis la première séance qui compte. Les séries plus anciennes ne nourrissent plus les stats ni les suggestions — les séances restent dans ton historique.</string>

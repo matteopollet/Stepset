@@ -407,7 +407,7 @@ fun SessionScreen(
                         }
                     }
                     is NumpadTarget.Logged -> viewModel.update {
-                        editSet(target.exerciseId, target.setId, reps = reps, loadKg = load)
+                        editSet(target.exerciseId, target.setId, reps = reps, loadKg = load, clearLoad = load == null)
                     }
                 }
                 numpad = null

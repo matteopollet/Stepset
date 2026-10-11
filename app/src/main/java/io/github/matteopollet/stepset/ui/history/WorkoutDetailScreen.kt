@@ -2,14 +2,18 @@ package io.github.matteopollet.stepset.ui.history
 
 import android.content.Intent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Share
@@ -19,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
 import io.github.matteopollet.stepset.domain.ExerciseRun
+import io.github.matteopollet.stepset.domain.LoggedSet
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.format.WorkoutExport
 import io.github.matteopollet.stepset.ui.common.ExerciseProgressSheet
@@ -50,6 +56,10 @@ import io.github.matteopollet.stepset.ui.common.formatDuration
 import io.github.matteopollet.stepset.ui.common.formatVolume
 import io.github.matteopollet.stepset.ui.common.setLabel
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
+import io.github.matteopollet.stepset.ui.session.NumpadField
+import io.github.matteopollet.stepset.ui.session.NumpadRequest
+import io.github.matteopollet.stepset.ui.session.NumpadSheet
+import io.github.matteopollet.stepset.ui.session.NumpadTarget
 import io.github.matteopollet.stepset.ui.theme.Numerals
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -66,6 +76,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
     var progressFor by remember { mutableStateOf<String?>(null) }
+    var editingSet by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet>?>(null) }
 
     val state = workout ?: return
     val performed = state.exercises.filter { it.logged.isNotEmpty() }
@@ -118,12 +129,41 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                 )
             }
-            item { SectionHeader(pluralStringResource(R.plurals.exercises_count, performed.size, performed.size)) }
+            item {
+                Column {
+                    SectionHeader(pluralStringResource(R.plurals.exercises_count, performed.size, performed.size))
+                    Text(
+                        stringResource(R.string.history_edit_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            }
             itemsIndexed(performed, key = { _, run -> run.id }) { index, run ->
                 ListItem(
                     onClick = { progressFor = run.name },
                     supportingContent = {
-                        Text(run.logged.joinToString("   ") { setLabel(it.reps, it.loadKg, unit) }, style = Numerals.Row)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                        ) {
+                            run.logged.forEachIndexed { setIndex, set ->
+                                val editLabel = stringResource(R.string.history_edit_set, setIndex + 1)
+                                Surface(
+                                    onClick = { editingSet = run to set },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier.semantics { contentDescription = editLabel },
+                                ) {
+                                    Text(
+                                        setLabel(set.reps, set.loadKg, unit),
+                                        style = Numerals.Row,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                        }
                     },
                     shapes = ListItemDefaults.segmentedShapes(index, performed.size),
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -139,6 +179,18 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
             name, points, unit,
             onDismiss = { progressFor = null },
             onResetBefore = { viewModel.resetExercise(name, it) },
+        )
+    }
+
+    editingSet?.let { (run, set) ->
+        NumpadSheet(
+            request = NumpadRequest(NumpadTarget.Logged(run.id, set.id), NumpadField.Load, set.reps, set.loadKg, null, null),
+            unit = unit,
+            onDismiss = { editingSet = null },
+            onConfirm = { reps, load, _ ->
+                viewModel.updateSet(run.id, set.id, reps, load)
+                editingSet = null
+            },
         )
     }
 

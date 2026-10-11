@@ -8,6 +8,7 @@ import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.data.db.WorkoutEntity
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.editSet
 import io.github.matteopollet.stepset.format.WorkoutExport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,6 +42,17 @@ class WorkoutDetailViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
 
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = workouts.progress(exerciseName)
+
+    /** Corrects a logged set; the flattened set rows are rewritten so stats follow. */
+    fun updateSet(exerciseId: Long, setId: Long, reps: Int, loadKg: Double?) {
+        val state = workout.value ?: return
+        viewModelScope.launch {
+            workouts.saveFinished(
+                workoutId,
+                state.editSet(exerciseId, setId, reps = reps, loadKg = loadKg, clearLoad = loadKg == null),
+            )
+        }
+    }
 
     /** Forgets the exercise's sets from workouts finished before [beforeMs]. */
     fun resetExercise(name: String, beforeMs: Long) {

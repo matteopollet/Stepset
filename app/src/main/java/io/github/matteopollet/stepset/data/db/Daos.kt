@@ -53,6 +53,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM workouts WHERE id = :id")
     fun observe(id: Long): Flow<WorkoutEntity?>
 
+    @Query("SELECT * FROM workouts WHERE id = :id")
+    suspend fun get(id: Long): WorkoutEntity?
+
     @Insert
     suspend fun insert(workout: WorkoutEntity): Long
 
@@ -67,6 +70,9 @@ interface WorkoutDao {
 
     @Insert
     suspend fun insertSets(sets: List<PerformedSetEntity>)
+
+    @Query("DELETE FROM performed_sets WHERE workoutId = :workoutId")
+    suspend fun deleteSetsFor(workoutId: Long)
 
     /**
      * Drops an exercise's sets from every workout finished before [beforeMs] — used to
@@ -85,6 +91,14 @@ interface WorkoutDao {
     @Transaction
     suspend fun finish(workout: WorkoutEntity, sets: List<PerformedSetEntity>) {
         update(workout)
+        insertSets(sets)
+    }
+
+    /** Rewrites a finished workout and its set rows after a correction from the history. */
+    @Transaction
+    suspend fun updateFinished(workout: WorkoutEntity, sets: List<PerformedSetEntity>) {
+        update(workout)
+        deleteSetsFor(workout.id)
         insertSets(sets)
     }
 

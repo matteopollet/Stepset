@@ -55,22 +55,7 @@ class WorkoutRepository(
             dao.delete(active.id)
             return
         }
-        val sets = state.exercises.filter { it.logged.isNotEmpty() }.flatMapIndexed { order, run ->
-            run.logged.mapIndexed { index, set ->
-                PerformedSetEntity(
-                    workoutId = active.id,
-                    exerciseName = run.name,
-                    exerciseKey = exerciseKey(run.name),
-                    exerciseOrder = order,
-                    setIndex = index,
-                    reps = set.reps,
-                    loadKg = set.loadKg,
-                    rir = set.rir,
-                    type = set.type.name,
-                    completedAtMs = set.completedAtMs,
-                )
-            }
-        }
+        val sets = performedSets(active.id, state)
         val entity = WorkoutEntity(
             id = active.id,
             programId = active.programId,
@@ -88,6 +73,18 @@ class WorkoutRepository(
     suspend fun discard(id: Long) = dao.delete(id)
 
     /**
+     * Rewrites a finished workout after a correction from the history — the stored
+     * document and the flattened set rows feeding stats and suggestions move together.
+     */
+    suspend fun saveFinished(id: Long, state: WorkoutState) {
+        val existing = dao.get(id) ?: return
+        dao.updateFinished(
+            existing.copy(stateJson = encode(state), volumeKg = state.volumeKg, setCount = state.loggedSets.size),
+            performedSets(id, state),
+        )
+    }
+
+    /**
      * Inserts decoded workouts into history, skipping empty ones and any already present
      * (same start time and session name), so re-importing the same document is a no-op.
      * Returns how many were actually added.
@@ -97,22 +94,8 @@ class WorkoutRepository(
         var imported = 0
         for (state in states) {
             if (state.loggedSets.isEmpty() || !existing.add(state.startedAtMs to state.sessionName)) continue
-            val sets = state.exercises.filter { it.logged.isNotEmpty() }.flatMapIndexed { order, run ->
-                run.logged.mapIndexed { index, set ->
-                    PerformedSetEntity(
-                        workoutId = 0, // rebound to the generated id inside the transaction
-                        exerciseName = run.name,
-                        exerciseKey = exerciseKey(run.name),
-                        exerciseOrder = order,
-                        setIndex = index,
-                        reps = set.reps,
-                        loadKg = set.loadKg,
-                        rir = set.rir,
-                        type = set.type.name,
-                        completedAtMs = set.completedAtMs,
-                    )
-                }
-            }
+            // workoutId 0 is rebound to the generated id inside the transaction
+            val sets = performedSets(0, state)
             dao.importWorkout(
                 WorkoutEntity(
                     programId = null,
@@ -144,6 +127,24 @@ class WorkoutRepository(
 
     /** Every working set ever logged, with its workout's finish date. */
     val allWorkingSets: Flow<List<DatedSet>> = dao.observeAllWorkingSets()
+
+    private fun performedSets(workoutId: Long, state: WorkoutState) =
+        state.exercises.filter { it.logged.isNotEmpty() }.flatMapIndexed { order, run ->
+            run.logged.mapIndexed { index, set ->
+                PerformedSetEntity(
+                    workoutId = workoutId,
+                    exerciseName = run.name,
+                    exerciseKey = exerciseKey(run.name),
+                    exerciseOrder = order,
+                    setIndex = index,
+                    reps = set.reps,
+                    loadKg = set.loadKg,
+                    rir = set.rir,
+                    type = set.type.name,
+                    completedAtMs = set.completedAtMs,
+                )
+            }
+        }
 
     private fun encode(state: WorkoutState) = json.encodeToString(WorkoutState.serializer(), state)
 
