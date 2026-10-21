@@ -151,15 +151,6 @@ fun WorkoutState.selectExercise(exerciseId: Long): WorkoutState {
     return next.copy(currentId = exerciseId)
 }
 
-/** Queues an exercise right after the current one, so it becomes "up next". */
-fun WorkoutState.doNext(exerciseId: Long): WorkoutState {
-    val target = exercise(exerciseId) ?: return this
-    val others = exercises.filterNot { it.id == exerciseId }
-    val anchor = others.indexOfFirst { it.id == currentId }
-    val reordered = others.toMutableList().apply { add(anchor + 1, target) }
-    return copy(exercises = reordered)
-}
-
 /** Replaces an exercise by another one (machine taken…). Planned loads and cues no longer apply. */
 fun WorkoutState.swapExercise(exerciseId: Long, newName: String): WorkoutState = updateRun(exerciseId) { run ->
     run.copy(

@@ -223,7 +223,7 @@ components:
 
 Stepset runs a workout the way a recipe app runs cook mode: one full-screen step, the target at arm's-length scale, one thumb action. The world is stock Material 3 Expressive on the user's dynamic color (`MaterialExpressiveTheme` with `MotionScheme.expressive()`), so it reads as part of the Pixel rather than as a branded fitness product. Identity comes from three things only: a tonal stage that carries the current target, Google Sans Flex numerals in four fixed sizes, and Material shape morphs that carry state.
 
-Density is deliberately low in the session and ordinary elsewhere. The session screen stacks, top to bottom: app bar with elapsed time, wavy progress, exercise header, the stage (takes all remaining height), the logged-set correction row (rest only), and a 96dp full-width primary button. Changing the flow (next exercise, swap, skip, add) is one tap away in the app bar, never on the step itself. Programs, Stats, History, Import and Settings use a Pixel-style large flexible top app bar over segmented list groups.
+Density is deliberately low in the session and ordinary elsewhere. The session screen stacks, top to bottom: app bar with elapsed time, wavy progress, exercise header, the stage (takes all remaining height), the logged-set correction row (rest only), and a 96dp full-width primary button. Seeing and changing the whole workout (correct a set, move to another exercise, extra set, finish or skip, swap, add) lives in one place, the Overview sheet, one tap away in the app bar. Programs, Stats, History, Import and Settings use a Pixel-style large flexible top app bar over segmented list groups.
 
 The rest phase is the signature: the stage turns neutral and hosts a colored blob that morphs circle → cookie → burst as rest runs out, while the countdown numerals thin from weight 760 to 240. Progress is legible from a bench without reading the number.
 
@@ -251,7 +251,7 @@ The palette is whatever the device's dynamic scheme provides; the values in the 
 ### Neutral
 - **Surface** (surface / on-surface): screen background and session top app bar.
 - **Rest Stage** (surface-container): the stage while resting, and the container of segmented list items outside the session.
-- **Raised Row** (surface-container-high): Overview rows and Next-sheet list items.
+- **Raised Row** (surface-container-high): Overview rows.
 - **Quiet Text** (on-surface-variant): plan summaries, hints, elapsed clock, pending set cells.
 - **Hairline** (outline-variant): 1dp border of pending set cells.
 - **Error** (error): destructive actions only (remove exercise text, the numpad delete icon).
@@ -346,12 +346,11 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 ### Navigation
 - **Bottom:** `ShortNavigationBar` with four destinations (Programs, Stats, History, Settings); outlined icons at rest, rounded filled icons when selected.
 - **Resume banner:** primary-container strip with 28dp top corners above the navigation bar while a workout is active, showing the rest countdown or elapsed time and a Resume button.
-- **Session top bar:** small `TopAppBar` on surface, session name (titleLarge) over the elapsed clock (Numerals.Row); actions: La suite (swap-vert icon, opens the Next sheet), Overview grid, overflow menu (Finish, Discard in error color).
+- **Session top bar:** small `TopAppBar` on surface, session name (titleLarge) over the elapsed clock (Numerals.Row); actions: Overview grid, overflow menu (Finish, Discard in error color).
 - **Progress:** `LinearWavyProgressIndicator`, full width, sets done ÷ planned sets.
 
 ### Sheets
-- **Next sheet:** segmented list groups on surface-container-high: actions for the current exercise (add set, finish or skip, swap, add exercise), remaining exercises (tap to queue next, "Do now" tonal button, "Up next" overline), finished exercises (reopen).
-- **Overview sheet:** one 20dp-corner row per exercise, current row in primary-container. Each row holds a horizontally scrolling line of 76 × 40dp set cells: done = secondary-container fill, next = 2dp primary border, pending = 1dp outline-variant border. Rows never reorder. Tapping a done cell opens the numpad on that set.
+- **Overview sheet:** the single place to see and change the workout. One 20dp-corner row per exercise, current row in primary-container; an "Ensuite" / "Passé" label beside the name. Each row holds a horizontally scrolling line of set cells, 40dp tall and at least 76dp wide: done = secondary-container fill, next = 2dp primary border, pending = 1dp outline-variant border. Tap a row to move to that exercise (reopening a finished one), a done cell to correct it in the numpad. The current row adds tonal actions sized to their labels: + Série, Terminer (or Passer before any set), Remplacer. A full-width outlined row closes the list: + Ajouter un exercice. Rows never reorder.
 - **History set cells:** the workout detail reuses the set-cell look (40dp tall, at least 76dp wide, 12dp corners, secondary-container); a trailing outlined + cell adds a set.
 
 ### Rest instrument (signature)

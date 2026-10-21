@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,7 +77,6 @@ import io.github.matteopollet.stepset.domain.addExercise
 import io.github.matteopollet.stepset.domain.addSet
 import io.github.matteopollet.stepset.domain.adjustRest
 import io.github.matteopollet.stepset.domain.deleteSet
-import io.github.matteopollet.stepset.domain.doNext
 import io.github.matteopollet.stepset.domain.editSet
 import io.github.matteopollet.stepset.domain.finishExercise
 import io.github.matteopollet.stepset.domain.selectExercise
@@ -96,7 +94,7 @@ import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import io.github.matteopollet.stepset.ui.theme.Numerals
 import kotlinx.coroutines.launch
 
-private enum class SessionSheet { Next, Overview, Swap, AddExercise, Discard, Info }
+private enum class SessionSheet { Overview, Swap, AddExercise, Discard, Info }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -187,10 +185,6 @@ fun SessionScreen(
                     }
                 },
                 actions = {
-                    // Changing the flow (machine taken, skip, reorder) is one tap, never buried in the overflow.
-                    IconButton(onClick = { sheet = SessionSheet.Next }) {
-                        Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.next_title))
-                    }
                     IconButton(onClick = { sheet = SessionSheet.Overview }) {
                         Icon(Icons.Rounded.GridView, contentDescription = stringResource(R.string.session_overview))
                     }
@@ -299,23 +293,16 @@ fun SessionScreen(
     }
 
     when (sheet) {
-        SessionSheet.Next -> NextSheet(
-            state = state,
-            unit = unit,
-            onDismiss = { sheet = null },
-            onAddSet = { id -> viewModel.update { addSet(id).selectExercise(id) }; sheet = null },
-            onFinishExercise = { id -> viewModel.update { finishExercise(id) }; sheet = null },
-            onSwap = { sheet = SessionSheet.Swap },
-            onAddExercise = { sheet = SessionSheet.AddExercise },
-            onDoNow = { id -> viewModel.update { selectExercise(id) }; sheet = null },
-            onDoNext = { id -> viewModel.update { doNext(id) } },
-        )
         SessionSheet.Overview -> OverviewSheet(
             state = state,
             unit = unit,
             onDismiss = { sheet = null },
             onSelect = { id -> viewModel.update { selectExercise(id) }; sheet = null },
             onEditSet = { exerciseId, setId -> sheet = null; openNumpad(NumpadField.Load, NumpadTarget.Logged(exerciseId, setId)) },
+            onAddSet = { id -> viewModel.update { addSet(id).selectExercise(id) }; sheet = null },
+            onFinishExercise = { id -> viewModel.update { finishExercise(id) }; sheet = null },
+            onSwap = { sheet = SessionSheet.Swap },
+            onAddExercise = { sheet = SessionSheet.AddExercise },
         )
         SessionSheet.Swap -> state.current?.let { run ->
             SwapExerciseDialog(

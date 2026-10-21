@@ -73,7 +73,7 @@
     <string name="session_up_next">Ensuite</string>
     <string name="session_replaces">Remplace %1$s</string>
     <string name="session_all_done_title">Tous les exercices sont faits</string>
-    <string name="session_all_done_body">Ajoute une série ou un exercice depuis « La suite », ou termine pour enregistrer la séance.</string>
+    <string name="session_all_done_body">Ajoute une série ou un exercice depuis la vue d\'ensemble, ou termine pour enregistrer la séance.</string>
     <string name="session_finish">Terminer la séance</string>
     <string name="session_discard">Abandonner la séance</string>
     <string name="session_discard_title">Abandonner cette séance ?</string>
@@ -95,16 +95,16 @@
     <string name="delete_set_title">Supprimer cette série ?</string>
 
     <!-- What's next sheet -->
-    <string name="next_title">La suite</string>
+    <string name="overview_hint">Touche un exercice pour y passer, une série pour la corriger.</string>
+    <string name="overview_add_set">Série</string>
+    <string name="overview_finish">Terminer</string>
+    <string name="overview_skip">Passer</string>
+    <string name="overview_swap">Remplacer</string>
     <string name="next_add_set">Ajouter une série</string>
     <string name="next_finish_exercise">Terminer cet exercice maintenant</string>
     <string name="next_skip_exercise">Passer cet exercice</string>
     <string name="next_swap">Remplacer l\'exercice</string>
     <string name="next_add_exercise">Ajouter un exercice</string>
-    <string name="next_remaining">Restants</string>
-    <string name="next_done">Faits</string>
-    <string name="next_do_now">Maintenant</string>
-    <string name="next_reopen">Reprendre</string>
     <string name="next_skipped">Passé</string>
 
     <!-- Finish sync sheet -->

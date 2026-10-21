@@ -72,7 +72,7 @@
     <string name="session_up_next">Up next</string>
     <string name="session_replaces">Replaces %1$s</string>
     <string name="session_all_done_title">Every exercise is done</string>
-    <string name="session_all_done_body">Add a set or an exercise from “What\'s next”, or finish to save the workout.</string>
+    <string name="session_all_done_body">Add a set or an exercise from the overview, or finish to save the workout.</string>
     <string name="session_finish">Finish workout</string>
     <string name="session_discard">Discard workout</string>
     <string name="session_discard_title">Discard this workout?</string>
@@ -94,16 +94,16 @@
     <string name="delete_set_title">Delete this set?</string>
 
     <!-- What's next sheet -->
-    <string name="next_title">What\'s next</string>
+    <string name="overview_hint">Tap an exercise to move to it, a set to correct it.</string>
+    <string name="overview_add_set">Set</string>
+    <string name="overview_finish">Finish</string>
+    <string name="overview_skip">Skip</string>
+    <string name="overview_swap">Swap</string>
     <string name="next_add_set">Add a set</string>
     <string name="next_finish_exercise">Finish this exercise now</string>
     <string name="next_skip_exercise">Skip this exercise</string>
     <string name="next_swap">Swap exercise</string>
     <string name="next_add_exercise">Add an exercise</string>
-    <string name="next_remaining">Remaining</string>
-    <string name="next_done">Done</string>
-    <string name="next_do_now">Now</string>
-    <string name="next_reopen">Reopen</string>
     <string name="next_skipped">Skipped</string>
 
     <!-- Finish sync sheet -->

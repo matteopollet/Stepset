@@ -4,17 +4,28 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -23,23 +34,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.matteopollet.stepset.R
-import io.github.matteopollet.stepset.ui.common.rememberExpandedSheetState
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.ExerciseStatus
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.ui.common.formatLoad
+import io.github.matteopollet.stepset.ui.common.rememberExpandedSheetState
 import io.github.matteopollet.stepset.ui.common.repsLabel
 import io.github.matteopollet.stepset.ui.theme.Numerals
 
 /**
- * The whole workout as a fixed grid: one row per exercise, one cell per set. Rows never
- * move; only values and states change in place. Tap a row to jump to that exercise, or a
- * logged set to correct it.
+ * The whole workout, and the one place to change it. A fixed grid, one row per exercise and
+ * one cell per set: tap a row to move to that exercise (reopening it if finished), a logged
+ * cell to correct it. The current row carries its own actions (extra set, finish or skip,
+ * swap); adding an exercise closes the list. Rows never move; only values and states change.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,49 +64,107 @@ fun OverviewSheet(
     onDismiss: () -> Unit,
     onSelect: (Long) -> Unit,
     onEditSet: (exerciseId: Long, setId: Long) -> Unit,
+    onAddSet: (Long) -> Unit,
+    onFinishExercise: (Long) -> Unit,
+    onSwap: () -> Unit,
+    onAddExercise: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
         LazyColumn(
             Modifier.fillMaxWidth().navigationBarsPadding(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item {
-                Text(
-                    stringResource(R.string.session_overview),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                )
+                Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                    Text(stringResource(R.string.session_overview), style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        stringResource(R.string.overview_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             items(state.exercises, key = { it.id }) { run ->
                 OverviewRow(
-                    run,
+                    run = run,
                     isCurrent = run.id == state.currentId,
+                    isUpNext = run.id == state.upNext?.id,
                     unit = unit,
                     onClick = { onSelect(run.id) },
                     onEditSet = { setId -> onEditSet(run.id, setId) },
+                    onAddSet = { onAddSet(run.id) },
+                    onFinish = { onFinishExercise(run.id) },
+                    onSwap = onSwap,
                 )
             }
+            item {
+                // Outlined like a pending cell: something that is not there yet.
+                Surface(
+                    onClick = onAddExercise,
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Add, contentDescription = null)
+                        Text(
+                            stringResource(R.string.next_add_exercise),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
 
 @Composable
-private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, onClick: () -> Unit, onEditSet: (Long) -> Unit) {
+private fun OverviewRow(
+    run: ExerciseRun,
+    isCurrent: Boolean,
+    isUpNext: Boolean,
+    unit: WeightUnit,
+    onClick: () -> Unit,
+    onEditSet: (Long) -> Unit,
+    onAddSet: () -> Unit,
+    onFinish: () -> Unit,
+    onSwap: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         color = if (isCurrent) colors.primaryContainer else colors.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                run.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = if (run.status == ExerciseStatus.Skipped) colors.onSurfaceVariant else Color.Unspecified,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    run.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (run.status == ExerciseStatus.Skipped) colors.onSurfaceVariant else Color.Unspecified,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                val status = when {
+                    run.status == ExerciseStatus.Skipped -> stringResource(R.string.next_skipped)
+                    isUpNext -> stringResource(R.string.session_up_next)
+                    else -> null
+                }
+                status?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
             Row(
                 Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -112,7 +185,35 @@ private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, 
                     SetCell(text, done = logged != null, next = isNext, onClick = logged?.let { { onEditSet(it.id) } })
                 }
             }
+            if (isCurrent) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                ) {
+                    RowAction(Icons.Rounded.Add, stringResource(R.string.overview_add_set), stringResource(R.string.next_add_set), onAddSet)
+                    if (run.logged.isEmpty()) {
+                        RowAction(Icons.Rounded.SkipNext, stringResource(R.string.overview_skip), stringResource(R.string.next_skip_exercise), onFinish)
+                    } else {
+                        RowAction(Icons.Rounded.Done, stringResource(R.string.overview_finish), stringResource(R.string.next_finish_exercise), onFinish)
+                    }
+                    RowAction(Icons.Rounded.SwapHoriz, stringResource(R.string.overview_swap), stringResource(R.string.next_swap), onSwap)
+                }
+            }
         }
+    }
+}
+
+/** A short label on screen, the full action for screen readers. */
+@Composable
+private fun RowAction(icon: ImageVector, label: String, description: String, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
