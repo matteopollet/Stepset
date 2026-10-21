@@ -26,6 +26,7 @@ import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.format.ProgramCodec
 import io.github.matteopollet.stepset.ui.common.formatLoad
+import io.github.matteopollet.stepset.ui.common.parseLoad
 import io.github.matteopollet.stepset.ui.common.unitLabel
 import io.github.matteopollet.stepset.ui.session.NumberField
 import kotlinx.serialization.json.JsonPrimitive
@@ -110,7 +111,7 @@ fun EditExerciseDialog(
                 onClick = {
                     val count = (sets.toIntOrNull() ?: working.size).coerceIn(1, 50)
                     val target = if (reps.isBlank()) null else ProgramCodec.parseReps(JsonPrimitive(reps))
-                    val loadKg = load.toDoubleOrNull()?.let(unit::toKg)
+                    val loadKg = parseLoad(load)?.let(unit::toKg)
                     val updatedWorking = List(count) { i ->
                         (working.getOrNull(i) ?: working.lastOrNull() ?: SetPlan()).copy(reps = target, loadKg = loadKg)
                     }
@@ -120,7 +121,7 @@ fun EditExerciseDialog(
                             sets = exercise.sets.filter { it.type == SetType.Warmup } + updatedWorking,
                             restSeconds = rest.toIntOrNull(),
                             instructions = instructions.trim().ifEmpty { null },
-                            loadStepKg = loadStep.toDoubleOrNull()?.let { unit.toKg(it).coerceAtLeast(0.0) },
+                            loadStepKg = parseLoad(loadStep)?.let { unit.toKg(it).coerceAtLeast(0.0) },
                             repCap = repCap.toIntOrNull(),
                         ),
                     )

@@ -42,6 +42,7 @@ import io.github.matteopollet.stepset.R
 import io.github.matteopollet.stepset.ui.common.rememberExpandedSheetState
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.ui.common.formatLoad
+import io.github.matteopollet.stepset.ui.common.parseLoad
 import io.github.matteopollet.stepset.ui.common.unitLabel
 import io.github.matteopollet.stepset.ui.theme.Numerals
 
@@ -94,7 +95,7 @@ fun NumpadSheet(
         val base = if (replaceNext) "" else current
         replaceNext = false
         val next = when {
-            key == '.' && (field == NumpadField.Reps || base.contains('.')) -> base
+            key == '.' && (field == NumpadField.Reps || base.contains('.') || base.contains(',')) -> base
             key == '.' && base.isEmpty() -> "0."
             base.length >= 6 -> base
             else -> base + key
@@ -110,7 +111,7 @@ fun NumpadSheet(
     fun step(direction: Int) {
         replaceNext = true
         if (field == NumpadField.Load) {
-            val value = (loadText.toDoubleOrNull() ?: 0.0) + direction * loadStep
+            val value = (parseLoad(loadText) ?: 0.0) + direction * loadStep
             loadText = formatLoad(unit.toKg(value.coerceAtLeast(0.0)), unit)
         } else {
             repsText = ((repsText.toIntOrNull() ?: 0) + direction).coerceAtLeast(0).toString()
@@ -210,7 +211,7 @@ fun NumpadSheet(
                 Button(
                     onClick = {
                         val reps = repsText.toIntOrNull() ?: request.reps
-                        val load = loadText.toDoubleOrNull()?.let(unit::toKg)
+                        val load = parseLoad(loadText)?.let(unit::toKg)
                         onConfirm(reps, load, applyToRemaining)
                     },
                     shapes = ButtonDefaults.shapes(),

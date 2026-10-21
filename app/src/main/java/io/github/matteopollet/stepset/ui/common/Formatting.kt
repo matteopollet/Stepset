@@ -22,6 +22,9 @@ fun formatLoad(kg: Double, unit: WeightUnit): String {
     return DecimalFormat("0.##", DecimalFormatSymbols.getInstance()).format(rounded)
 }
 
+/** Reads a load typed or shown by [formatLoad], whose decimal separator follows the locale. */
+fun parseLoad(text: String): Double? = text.replace(',', '.').toDoubleOrNull()
+
 @Composable
 @ReadOnlyComposable
 fun unitLabel(unit: WeightUnit): String = stringResource(if (unit == WeightUnit.Kg) R.string.unit_kg else R.string.unit_lb)
