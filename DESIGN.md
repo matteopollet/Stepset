@@ -322,7 +322,7 @@ Generously rounded rectangles for containers, Material shape morphs for state.
 ### Motion
 Motion explains a state change, a direction or a relationship; nothing animates only because it can. Material components follow `MotionScheme.expressive()`. Entrances use a decelerating curve, exits an accelerating one, and exits are shorter than entrances.
 
-- **Navigation:** top-level tabs fade through (out 90ms, in 210ms after it). Going deeper uses the shared X axis: the screens shift a tenth of the width and cross-fade over 300ms; back reverses the direction. The bottom bar (resume banner and navigation) slides down and up in the same 300ms instead of vanishing, so content resizes in step.
+- **Navigation:** top-level tabs fade through (out 90ms, in 210ms after it). Going deeper uses the shared X axis: the screens shift a tenth of the width and cross-fade over 300ms; back reverses the direction. The predictive back gesture previews that same return while following the finger (linear slide and cross-fade), instead of the library's default shrink to the centre; between tabs it is a plain fade. The bottom bar (resume banner and navigation) slides down and up in the same 300ms instead of vanishing, so content resizes in step.
 - **Stage:** lifting ↔ rest content fades in 220ms / out 150ms while the container color animates.
 - **Stage numerals:** a new load or rep value rolls in like a clock digit, half its height, up when it grows and down when it shrinks (in 220ms, out 150ms); a change without a direction (bodyweight, AMRAP) cross-fades.
 - **Exercise name:** cross-fades (220 / 120ms) when the session moves to another exercise.

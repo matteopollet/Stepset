@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -160,6 +161,14 @@ fun StepsetApp(sharedText: String?, onSharedTextConsumed: () -> Unit) {
             popExitTransition = {
                 if (initialState.isTopLevel() && targetState.isTopLevel()) fadeThroughOut() else sharedAxisOut(forward = false)
             },
+            // The back gesture previews that same return while it follows the finger (the library
+            // default shrinks the page to the centre). Linear fades keep the preview gradual.
+            predictivePopEnterTransition = {
+                if (initialState.isTopLevel() && targetState.isTopLevel()) fadeIn(tween(SHARED_AXIS_MS)) else predictiveBackIn()
+            },
+            predictivePopExitTransition = {
+                if (initialState.isTopLevel() && targetState.isTopLevel()) fadeOut(tween(SHARED_AXIS_MS)) else predictiveBackOut()
+            },
         ) {
             composable<ProgramsRoute> {
                 ProgramsScreen(
@@ -262,3 +271,9 @@ private fun sharedAxisIn(forward: Boolean): EnterTransition =
 private fun sharedAxisOut(forward: Boolean): ExitTransition =
     slideOutHorizontally(tween(SHARED_AXIS_MS, easing = FastOutSlowInEasing)) { width -> (if (forward) -width else width) / SHARED_AXIS_SHIFT } +
         fadeOut(tween(FADE_THROUGH_OUT_MS, easing = FastOutLinearInEasing))
+
+private fun predictiveBackIn(): EnterTransition =
+    slideInHorizontally(tween(SHARED_AXIS_MS, easing = LinearEasing)) { -it / SHARED_AXIS_SHIFT } + fadeIn(tween(SHARED_AXIS_MS, easing = LinearEasing))
+
+private fun predictiveBackOut(): ExitTransition =
+    slideOutHorizontally(tween(SHARED_AXIS_MS, easing = LinearEasing)) { it / SHARED_AXIS_SHIFT } + fadeOut(tween(SHARED_AXIS_MS, easing = LinearEasing))
