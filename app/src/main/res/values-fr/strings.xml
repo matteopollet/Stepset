@@ -82,6 +82,15 @@
     <string name="session_load_unknown">Charge ?</string>
     <string name="session_last_time">La dernière fois · %1$s</string>
     <string name="session_progression">Progression · %1$s</string>
+    <string name="session_deload">Allège · %1$s</string>
+    <string name="session_repeat">Même objectif que la dernière fois</string>
+    <string name="terms_title">Ce que ça veut dire</string>
+    <string name="action_ok">OK</string>
+    <string name="term_rir">RIR %1$d : arrête la série en gardant %1$d reps en réserve.</string>
+    <string name="term_rpe">RPE %1$s : effort ressenti sur 10 ; 10 veut dire pas une rep de plus.</string>
+    <string name="term_range">%1$s reps : fais-en au moins %2$d. Quand toutes les séries atteignent %3$d, Stepset augmente la charge.</string>
+    <string name="term_amrap">Max : autant de reps que possible, avec une bonne technique.</string>
+    <string name="term_bodyweight">PDC : poids du corps, sans charge ajoutée.</string>
     <string name="session_target">Objectif · %1$s</string>
     <string name="session_first_time">Première fois sur cet exercice</string>
     <string name="session_up_next">Ensuite</string>
@@ -102,6 +111,7 @@
     <string name="rest_plus">+30 s</string>
     <string name="rest_minus">−15 s</string>
     <string name="set_number" tools:ignore="PluralsCandidate">Série %1$d</string>
+    <string name="warmup_logged">Échauffement enregistré</string>
     <string name="logged_set" tools:ignore="PluralsCandidate">Série %1$d enregistrée</string>
     <string name="logged_reps_hint">Moins ou plus ? Touche les reps faites.</string>
     <string name="logged_set_deleted">Série supprimée</string>

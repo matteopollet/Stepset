@@ -5,6 +5,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.domain.LoggedSet
+import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.ExercisePlan
 import io.github.matteopollet.stepset.domain.RepTarget
 import io.github.matteopollet.stepset.domain.SetPlan
@@ -102,3 +104,13 @@ fun formatDuration(totalSeconds: Long): String {
 @ReadOnlyComposable
 fun formatVolume(kg: Double, unit: WeightUnit): String =
     "${DecimalFormat("#,##0").format(unit.fromKg(kg))} ${unitLabel(unit)}"
+
+/** "Set 2" or "Warm-up": logged sets are numbered among working sets, like the session header. */
+@Composable
+@ReadOnlyComposable
+fun setName(run: ExerciseRun, set: LoggedSet): String =
+    if (set.type == SetType.Warmup) {
+        stringResource(R.string.set_type_warmup)
+    } else {
+        stringResource(R.string.set_number, run.logged.filter { it.type != SetType.Warmup }.indexOf(set) + 1)
+    }

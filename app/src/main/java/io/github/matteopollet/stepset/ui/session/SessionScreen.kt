@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.LoggedSet
+import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.addExercise
@@ -445,7 +446,11 @@ fun SessionScreen(
 
 @Composable
 private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () -> Unit) {
-    val setNumber = run.logged.size + 1
+    // Warm-ups are named on the stage; the count is the working sets the plan announces.
+    val warmups = run.planned.count { it.type == SetType.Warmup }
+    val warmingUp = run.nextPlan.type == SetType.Warmup && run.logged.size < run.planned.size
+    val setNumber = run.logged.count { it.type != SetType.Warmup } + 1
+    val workingSets = run.targetSets - warmups
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -463,10 +468,10 @@ private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () ->
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
             Text(
-                if (setNumber <= run.targetSets) {
-                    stringResource(R.string.session_set_of, setNumber, run.targetSets)
-                } else {
-                    stringResource(R.string.session_extra_set, setNumber - run.targetSets)
+                when {
+                    warmingUp -> stringResource(R.string.set_type_warmup)
+                    setNumber <= workingSets -> stringResource(R.string.session_set_of, setNumber, workingSets)
+                    else -> stringResource(R.string.session_extra_set, setNumber - workingSets)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
@@ -515,7 +520,11 @@ private fun LoggedSetCorrection(
                     listOfNotNull(
                         // The set may belong to the exercise we just left: name it then.
                         run.name.takeIf { otherExercise },
-                        stringResource(R.string.logged_set, index + 1),
+                        if (set.type == SetType.Warmup) {
+                            stringResource(R.string.warmup_logged)
+                        } else {
+                            stringResource(R.string.logged_set, run.logged.filter { it.type != SetType.Warmup }.indexOf(set) + 1)
+                        },
                         loadWithUnit(set.loadKg, unit) + " × " + set.reps,
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.titleSmall,

@@ -81,6 +81,15 @@
     <string name="session_load_unknown">Set load</string>
     <string name="session_last_time">Last time · %1$s</string>
     <string name="session_progression">Progress · %1$s</string>
+    <string name="session_deload">Ease off · %1$s</string>
+    <string name="session_repeat">Same target as last time</string>
+    <string name="terms_title">What this means</string>
+    <string name="action_ok">OK</string>
+    <string name="term_rir">RIR %1$d: stop the set with %1$d more reps left in you.</string>
+    <string name="term_rpe">RPE %1$s: how hard the set feels out of 10; 10 means not one more rep.</string>
+    <string name="term_range">%1$s reps: do at least %2$d. When every set reaches %3$d, Stepset raises the load.</string>
+    <string name="term_amrap">Max: as many reps as you can with good form.</string>
+    <string name="term_bodyweight">BW: bodyweight, no added load.</string>
     <string name="session_target">Target · %1$s</string>
     <string name="session_first_time">First time on this exercise</string>
     <string name="session_up_next">Up next</string>
@@ -101,6 +110,7 @@
     <string name="rest_plus">+30 s</string>
     <string name="rest_minus">−15 s</string>
     <string name="set_number" tools:ignore="PluralsCandidate">Set %1$d</string>
+    <string name="warmup_logged">Warm-up logged</string>
     <string name="logged_set" tools:ignore="PluralsCandidate">Set %1$d logged</string>
     <string name="logged_reps_hint">Did fewer or more? Tap the reps you did.</string>
     <string name="logged_set_deleted">Set removed</string>

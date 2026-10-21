@@ -1,5 +1,10 @@
 package io.github.matteopollet.stepset.ui.session
 
+import io.github.matteopollet.stepset.domain.SetPlan
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -153,7 +158,8 @@ private fun TargetView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        setTypeLabel(draft.type)?.let {
+        // The header already says "Warm-up"; other set types are named here.
+        setTypeLabel(draft.type)?.takeIf { draft.type != SetType.Warmup }?.let {
             Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -189,19 +195,28 @@ private fun TargetView(
             plan.rpe?.let { add(stringResource(R.string.rpe_value, it.toString())) }
         }
         if (caption.isNotEmpty()) {
-            Text(
-                caption.joinToString(" · "),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            // The jargon explains itself on tap, so the stage never has to spell it out.
+            var explain by remember { mutableStateOf(false) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClickLabel = stringResource(R.string.terms_title)) { explain = true }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(caption.joinToString(" · "), style = MaterialTheme.typography.titleMedium)
+                Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(18.dp))
+            }
+            if (explain) TermsDialog(run, plan, bodyweight = draft.loadKg == null && !run.needsLoad, onDismiss = { explain = false })
         }
-        // When the proposed draft already is the suggestion it speaks for itself; otherwise
-        // (AMRAP, user override) name the target so the push stays visible.
+        // Whenever the draft is the suggestion, say where it comes from: a push, an easing
+        // off, or the same target again. A user override names the target instead.
         val push = suggestion?.takeIf { it.reps == draft.reps && it.loadKg == draft.loadKg }
             ?.let { progressionLabel(it, last!!.sets.first { s -> s.type != SetType.Warmup.name }.let { s -> PastSet(s.reps, s.loadKg) }, unit) }
         if (push != null) {
             Text(
-                stringResource(R.string.session_progression, push),
+                push,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 8.dp),
@@ -231,19 +246,45 @@ private fun TargetView(
 }
 
 /**
- * What the suggestion asks beyond the last first working set: "+2,5 kg", "−2,5 kg"
- * or "+1 rep"; null when it simply repeats it.
+ * Where the suggestion comes from, against the last first working set: "Progression ·
+ * +2,5 kg" or "+1 rep", "Allège · −2,5 kg", or the same target as last time.
  */
 @Composable
-private fun progressionLabel(next: Progression, last: PastSet, unit: WeightUnit): String? {
+private fun progressionLabel(next: Progression, last: PastSet, unit: WeightUnit): String {
     val loadDelta = (next.loadKg ?: 0.0) - (last.loadKg ?: 0.0)
     val repsDelta = next.reps - last.reps
     return when {
-        loadDelta > 0.01 -> "+" + loadWithUnit(loadDelta, unit)
-        loadDelta < -0.01 -> "−" + loadWithUnit(-loadDelta, unit)
-        repsDelta > 0 -> pluralStringResource(R.plurals.stats_reps_up, repsDelta, repsDelta)
-        else -> null
+        loadDelta > 0.01 -> stringResource(R.string.session_progression, "+" + loadWithUnit(loadDelta, unit))
+        loadDelta < -0.01 -> stringResource(R.string.session_deload, "−" + loadWithUnit(-loadDelta, unit))
+        repsDelta > 0 -> stringResource(R.string.session_progression, pluralStringResource(R.plurals.stats_reps_up, repsDelta, repsDelta))
+        else -> stringResource(R.string.session_repeat)
     }
+}
+
+/** Plain-language meaning of every term the stage shows for this set. */
+@Composable
+private fun TermsDialog(run: ExerciseRun, plan: SetPlan, bodyweight: Boolean, onDismiss: () -> Unit) {
+    val lines = buildList {
+        plan.reps?.let { reps ->
+            when {
+                reps.amrap -> add(stringResource(R.string.term_amrap))
+                reps.isRange -> add(stringResource(R.string.term_range, repsLabel(reps), reps.min, run.repCap ?: reps.max))
+            }
+        }
+        plan.rir?.let { add(stringResource(R.string.term_rir, it)) }
+        plan.rpe?.let { add(stringResource(R.string.term_rpe, it.toString())) }
+        if (bodyweight) add(stringResource(R.string.term_bodyweight))
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.terms_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+    )
 }
 
 /** A stage numeral that shrinks to fit its box instead of wrapping (e.g. "102.5"). */

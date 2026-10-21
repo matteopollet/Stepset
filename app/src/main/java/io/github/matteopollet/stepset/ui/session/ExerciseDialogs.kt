@@ -34,6 +34,7 @@ import io.github.matteopollet.stepset.domain.LoggedSet
 import io.github.matteopollet.stepset.domain.RepTarget
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.ui.common.loadWithUnit
+import io.github.matteopollet.stepset.ui.common.setName
 
 /** Confirms deleting a logged set, naming it so the wrong one is never removed by accident. */
 @Composable
@@ -43,7 +44,7 @@ fun DeleteSetDialog(run: ExerciseRun, set: LoggedSet, unit: WeightUnit, onDismis
         title = { Text(stringResource(R.string.delete_set_title)) },
         text = {
             Text(
-                run.name + " · " + stringResource(R.string.set_number, run.logged.indexOf(set) + 1) +
+                run.name + " · " + setName(run, set) +
                     " · " + loadWithUnit(set.loadKg, unit) + " × " + set.reps,
             )
         },
