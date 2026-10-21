@@ -372,26 +372,11 @@ fun SessionScreen(
     }
 
     deleteTarget?.let { (run, set) ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text(stringResource(R.string.delete_set_title)) },
-            text = {
-                Text(
-                    run.name + " · " + stringResource(R.string.logged_set, run.logged.indexOf(set) + 1) +
-                        " · " + loadWithUnit(set.loadKg, unit) + " × " + set.reps,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.update { deleteSet(run.id, set.id) }
-                    deleteTarget = null
-                    scope.launch { snackbar.showSnackbar(setDeleted) }
-                }) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        DeleteSetDialog(run, set, unit, onDismiss = { deleteTarget = null }) {
+            viewModel.update { deleteSet(run.id, set.id) }
+            deleteTarget = null
+            scope.launch { snackbar.showSnackbar(setDeleted) }
+        }
     }
 
     numpad?.let { request ->

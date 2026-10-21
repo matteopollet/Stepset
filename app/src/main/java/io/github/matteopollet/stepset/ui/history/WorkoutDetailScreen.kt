@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -35,11 +37,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +63,7 @@ import io.github.matteopollet.stepset.ui.common.formatDuration
 import io.github.matteopollet.stepset.ui.common.formatVolume
 import io.github.matteopollet.stepset.ui.common.setLabel
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
+import io.github.matteopollet.stepset.ui.session.DeleteSetDialog
 import io.github.matteopollet.stepset.ui.session.NumpadField
 import io.github.matteopollet.stepset.ui.session.NumpadRequest
 import io.github.matteopollet.stepset.ui.session.NumpadSheet
@@ -149,37 +154,39 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                 ListItem(
                     onClick = { progressFor = run.name },
                     supportingContent = {
+                        // Same cells as the session Overview: done sets filled, the add cell outlined like a pending one.
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
                         ) {
                             run.logged.forEachIndexed { setIndex, set ->
                                 val editLabel = stringResource(R.string.history_edit_set, setIndex + 1)
                                 Surface(
                                     onClick = { editingSet = run to set },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    modifier = Modifier.semantics { contentDescription = editLabel },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier.height(40.dp).widthIn(min = 76.dp).semantics { contentDescription = editLabel },
                                 ) {
-                                    Text(
-                                        setLabel(set.reps, set.loadKg, unit),
-                                        style = Numerals.Row,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            setLabel(set.reps, set.loadKg, unit),
+                                            style = Numerals.Row,
+                                            modifier = Modifier.padding(horizontal = 12.dp),
+                                        )
+                                    }
                                 }
                             }
-                            val addLabel = stringResource(R.string.next_add_set)
                             Surface(
                                 onClick = { editingSet = run to null },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.size(width = 56.dp, height = 40.dp),
                             ) {
-                                Icon(
-                                    Icons.Rounded.Add,
-                                    contentDescription = addLabel,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).size(20.dp),
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.next_add_set))
+                                }
                             }
                         }
                     },
@@ -219,18 +226,10 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     }
 
     deletingSet?.let { (run, set) ->
-        AlertDialog(
-            onDismissRequest = { deletingSet = null },
-            title = { Text(stringResource(R.string.delete_set_title)) },
-            text = { Text(run.name + " · " + setLabel(set.reps, set.loadKg, unit)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteSet(run.id, set.id)
-                    deletingSet = null
-                }) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = { TextButton(onClick = { deletingSet = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        DeleteSetDialog(run, set, unit, onDismiss = { deletingSet = null }) {
+            viewModel.deleteSet(run.id, set.id)
+            deletingSet = null
+        }
     }
 
     if (confirmDelete) {

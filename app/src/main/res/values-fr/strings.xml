@@ -86,6 +86,7 @@
     <string name="rest_skip">Passer</string>
     <string name="rest_plus">+30 s</string>
     <string name="rest_minus">−15 s</string>
+    <string name="set_number" tools:ignore="PluralsCandidate">Série %1$d</string>
     <string name="logged_set" tools:ignore="PluralsCandidate">Série %1$d enregistrée</string>
     <string name="logged_reps_hint">Moins ou plus ? Touche les reps faites.</string>
     <string name="logged_set_deleted">Série supprimée</string>

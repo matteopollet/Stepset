@@ -25,7 +25,28 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.domain.ExerciseRun
+import io.github.matteopollet.stepset.domain.LoggedSet
 import io.github.matteopollet.stepset.domain.RepTarget
+import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.ui.common.loadWithUnit
+
+/** Confirms deleting a logged set, naming it so the wrong one is never removed by accident. */
+@Composable
+fun DeleteSetDialog(run: ExerciseRun, set: LoggedSet, unit: WeightUnit, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.delete_set_title)) },
+        text = {
+            Text(
+                run.name + " · " + stringResource(R.string.set_number, run.logged.indexOf(set) + 1) +
+                    " · " + loadWithUnit(set.loadKg, unit) + " × " + set.reps,
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_delete)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
 
 /** Asks for the name of the exercise that replaces [currentName]. */
 @Composable

@@ -254,7 +254,7 @@ The palette is whatever the device's dynamic scheme provides; the values in the 
 - **Raised Row** (surface-container-high): the Up-next row, Overview rows, and Next-sheet list items.
 - **Quiet Text** (on-surface-variant): plan summaries, hints, elapsed clock, pending set cells.
 - **Hairline** (outline-variant): 1dp border of pending set cells.
-- **Error** (error): destructive text only (remove exercise).
+- **Error** (error): destructive actions only (remove exercise text, the numpad delete icon).
 
 ### Named Rules
 **The Dynamic First Rule.** Every color is read from `MaterialTheme.colorScheme` roles. Hex literals live only in the fallback schemes in `Color.kt`.
@@ -340,7 +340,7 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 - **Up-next row:** surface-container-high, 24dp corners, 14dp × 20dp padding; label, exercise name, plan summary, swap icon. Opens the Next sheet.
 
 ### Inputs / Fields
-- **Numpad sheet:** modal bottom sheet opened fully expanded, 16dp gutter, 8dp gaps. 4 × 4 keys: digits are outlined buttons, utilities (+, −, previous, bodyweight) are tonal. First key press replaces the value; ± steps 2.5 kg or 5 lb. Optional "apply to remaining sets" checkbox row, then a 64dp Done button.
+- **Numpad sheet:** modal bottom sheet opened fully expanded, 16dp gutter, 8dp gaps. 4 × 4 keys: digits are outlined buttons, utilities (+, −, previous, bodyweight) are tonal. First key press replaces the value; ± steps 2.5 kg or 5 lb. The decimal key shows the locale separator, matching every displayed load. Optional "apply to remaining sets" checkbox row, then a 64dp Done button; when editing a logged set, a 64dp outlined delete button in error color sits to its left and always asks for confirmation.
 
 ### Navigation
 - **Bottom:** `ShortNavigationBar` with four destinations (Programs, Stats, History, Settings); outlined icons at rest, rounded filled icons when selected.
@@ -350,7 +350,8 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 
 ### Sheets
 - **Next sheet:** segmented list groups on surface-container-high: actions for the current exercise (add set, finish or skip, swap, add exercise), remaining exercises (tap to queue next, "Do now" tonal button, "Up next" overline), finished exercises (reopen).
-- **Overview sheet:** one 20dp-corner row per exercise, current row in primary-container. Each row holds a horizontally scrolling line of 76 × 40dp set cells: done = secondary-container fill, next = 2dp primary border, pending = 1dp outline-variant border. Rows never reorder.
+- **Overview sheet:** one 20dp-corner row per exercise, current row in primary-container. Each row holds a horizontally scrolling line of 76 × 40dp set cells: done = secondary-container fill, next = 2dp primary border, pending = 1dp outline-variant border. Rows never reorder. Tapping a done cell opens the numpad on that set.
+- **History set cells:** the workout detail reuses the set-cell look (40dp tall, at least 76dp wide, 12dp corners, secondary-container); a trailing outlined + cell adds a set.
 
 ### Rest instrument (signature)
 A square blob drawn with `MorphShape`, colored by phase (see The Three Phase Rule), slowly rotating, with the phase label (titleMedium) above the Timer numeral. Below it: −15 s, +30 s, Skip tonal buttons and a text button naming the next set, with an edit icon. The timer text is a polite live region.

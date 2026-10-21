@@ -85,6 +85,7 @@
     <string name="rest_skip">Skip</string>
     <string name="rest_plus">+30 s</string>
     <string name="rest_minus">−15 s</string>
+    <string name="set_number" tools:ignore="PluralsCandidate">Set %1$d</string>
     <string name="logged_set" tools:ignore="PluralsCandidate">Set %1$d logged</string>
     <string name="logged_reps_hint">Did fewer or more? Tap the reps you did.</string>
     <string name="logged_set_deleted">Set removed</string>

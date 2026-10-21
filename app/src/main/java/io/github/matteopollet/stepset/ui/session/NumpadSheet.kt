@@ -45,6 +45,7 @@ import io.github.matteopollet.stepset.ui.common.formatLoad
 import io.github.matteopollet.stepset.ui.common.parseLoad
 import io.github.matteopollet.stepset.ui.common.unitLabel
 import io.github.matteopollet.stepset.ui.theme.Numerals
+import java.text.DecimalFormatSymbols
 
 enum class NumpadField { Load, Reps }
 
@@ -84,6 +85,8 @@ fun NumpadSheet(
     var replaceNext by rememberSaveable { mutableStateOf(true) }
     var applyToRemaining by rememberSaveable { mutableStateOf(false) }
     val loadStep = if (unit == WeightUnit.Kg) 2.5 else 5.0
+    // Typed loads use the same separator as every load shown by formatLoad.
+    val decimal = DecimalFormatSymbols.getInstance().decimalSeparator
 
     fun select(newField: NumpadField) {
         field = newField
@@ -95,8 +98,8 @@ fun NumpadSheet(
         val base = if (replaceNext) "" else current
         replaceNext = false
         val next = when {
-            key == '.' && (field == NumpadField.Reps || base.contains('.') || base.contains(',')) -> base
-            key == '.' && base.isEmpty() -> "0."
+            key == decimal && (field == NumpadField.Reps || base.contains('.') || base.contains(',')) -> base
+            key == decimal && base.isEmpty() -> "0$decimal"
             base.length >= 6 -> base
             else -> base + key
         }
@@ -170,7 +173,7 @@ fun NumpadSheet(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Key(onClick = { type('.') }, enabled = field == NumpadField.Load) { Text(".", style = Numerals.Chip) }
+                Key(onClick = { type(decimal) }, enabled = field == NumpadField.Load) { Text(decimal.toString(), style = Numerals.Chip) }
                 Key(onClick = { type('0') }) { Text("0", style = Numerals.Chip) }
                 Key(onClick = ::backspace) {
                     Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = stringResource(R.string.numpad_backspace))
