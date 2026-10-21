@@ -337,6 +337,8 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 ### Cards / Containers
 - **Stage:** `Surface` with 40dp corners; primary-container while lifting, surface-container while resting (animated), tertiary-container when all is done.
 - **Tappable value:** 24dp-corner surface at content color 8% alpha, opens the numpad.
+- **Caption with terms:** the line under the target ("10–12 reps · RIR 2") ends with an 18dp outlined info icon; a tap opens a dialog that explains, in one plain sentence each, only the terms shown for that set.
+- **Empty stage:** a free session before its first exercise shows the stage in primary-container (ready to act) with "Ajoute ton premier exercice", and the 96dp primary button becomes "+ Ajouter un exercice". When every exercise is done the stage turns tertiary-container and carries a tonal "+ Ajouter un exercice".
 - **Progression line:** under the target, in primary titleMedium, "Progression · +2,5 kg" or "+1 rep" when the proposed set pushes past last time; "Objectif · …" when the user moved off the suggestion.
 - **Outcome badge:** in the workout detail, beside an exercise name: "Record" on primary with a trophy icon, or the gain over last time ("+2,5 kg", "+1 rep") on secondary-container; 8dp corners, labelLarge. A primary summary line ("1 record · 2 en progrès") sits under the workout totals.
 
@@ -362,7 +364,13 @@ The Stats screen is a stack of **instruments**: one 40dp-corner (stage radius) t
 Inside them, charts are bare `Canvas` strokes, never a chart library: the week strip is one capsule per week whose height follows the session count (empty weeks stay stubs at 16% alpha), and the sparkline is a 2.5dp round-cap line ending in a dot. Trend state rides on the same verdict colors: primary for rising, on-surface-variant for flat/new, tertiary for slipping. Exercise rows pair the last best set in Numerals.Row with a qualifier in bodyMedium, joined in one annotated string so they wrap as a unit. A row tap opens the shared `ExerciseProgressSheet`.
 
 ### Empty state
-A 144dp Cookie9Sided badge in primary-container holding a 56dp icon, then headlineSmall title, bodyLarge body in on-surface-variant, and the actions that fill the screen.
+A 144dp Cookie9Sided badge in primary-container holding a 56dp icon, then headlineSmall title, bodyLarge body in on-surface-variant, and the actions that fill the screen. On Programs the actions are ranked: training first (filled "Commencer une séance libre"), then a tonal "Ajouter un programme", then a text button for the example program.
+
+### Create row
+Every action that brings something new into being uses one component, `CreateRow`: full width, 20dp corners, transparent with a 1dp outline-variant border (the pending-cell language: not there yet), a leading icon, titleMedium label and an optional bodyMedium line. It carries "Séance libre" on Programs, "Créer à la main" on Ajouter un programme, "Ajouter une séance" in the program review, and "Ajouter un exercice" at the end of the Overview sheet.
+
+### Name suggestions
+Dialogs that ask for an exercise name show the exercises already lifted that match the typed text as `SuggestionChip`s in a `FlowRow` (at most six), so a tap reuses the exact spelling the history and the progression suggestions know.
 
 ## Do's and Don'ts
 
