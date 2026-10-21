@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
@@ -74,6 +75,7 @@ fun NumpadSheet(
     unit: WeightUnit,
     onDismiss: () -> Unit,
     onConfirm: (reps: Int, loadKg: Double?, applyToRemaining: Boolean) -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
     var field by rememberSaveable { mutableStateOf(request.field) }
     var loadText by rememberSaveable { mutableStateOf(request.loadKg?.let { formatLoad(it, unit) } ?: "") }
@@ -194,16 +196,28 @@ fun NumpadSheet(
                 }
             }
 
-            Button(
-                onClick = {
-                    val reps = repsText.toIntOrNull() ?: request.reps
-                    val load = loadText.toDoubleOrNull()?.let(unit::toKg)
-                    onConfirm(reps, load, applyToRemaining)
-                },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth().height(64.dp).padding(bottom = 0.dp),
-            ) {
-                Text(stringResource(R.string.action_done), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onDelete != null) {
+                    OutlinedButton(
+                        onClick = onDelete,
+                        shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.height(64.dp),
+                    ) {
+                        Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.action_delete))
+                    }
+                }
+                Button(
+                    onClick = {
+                        val reps = repsText.toIntOrNull() ?: request.reps
+                        val load = loadText.toDoubleOrNull()?.let(unit::toKg)
+                        onConfirm(reps, load, applyToRemaining)
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f).height(64.dp),
+                ) {
+                    Text(stringResource(R.string.action_done), style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
     }

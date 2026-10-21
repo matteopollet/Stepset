@@ -81,6 +81,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     var progressFor by remember { mutableStateOf<String?>(null) }
     // A null set means a new set appended to the exercise.
     var editingSet by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet?>?>(null) }
+    var deletingSet by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet>?>(null) }
 
     val state = workout ?: return
     val performed = state.exercises.filter { it.logged.isNotEmpty() }
@@ -213,6 +214,22 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                 if (set != null) viewModel.updateSet(run.id, set.id, reps, load) else viewModel.addSet(run.id, reps, load)
                 editingSet = null
             },
+            onDelete = set?.let { { deletingSet = run to it; editingSet = null } },
+        )
+    }
+
+    deletingSet?.let { (run, set) ->
+        AlertDialog(
+            onDismissRequest = { deletingSet = null },
+            title = { Text(stringResource(R.string.delete_set_title)) },
+            text = { Text(run.name + " · " + setLabel(set.reps, set.loadKg, unit)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteSet(run.id, set.id)
+                    deletingSet = null
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deletingSet = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 

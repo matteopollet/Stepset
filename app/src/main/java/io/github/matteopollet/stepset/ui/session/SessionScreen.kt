@@ -415,6 +415,14 @@ fun SessionScreen(
                 }
                 numpad = null
             },
+            onDelete = (request.target as? NumpadTarget.Logged)?.let { target ->
+                {
+                    numpad = null
+                    state.exercise(target.exerciseId)?.let { run ->
+                        run.logged.firstOrNull { it.id == target.setId }?.let { deleteTarget = run to it }
+                    }
+                }
+            },
         )
     }
 }

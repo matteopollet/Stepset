@@ -10,6 +10,7 @@ import io.github.matteopollet.stepset.data.db.WorkoutEntity
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.addLoggedSet
+import io.github.matteopollet.stepset.domain.deleteSet
 import io.github.matteopollet.stepset.domain.editSet
 import io.github.matteopollet.stepset.format.WorkoutExport
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +62,11 @@ class WorkoutDetailViewModel(
     fun addSet(exerciseId: Long, reps: Int, loadKg: Double?) {
         val state = workout.value ?: return
         viewModelScope.launch { workouts.saveFinished(workoutId, state.addLoggedSet(exerciseId, reps, loadKg)) }
+    }
+
+    fun deleteSet(exerciseId: Long, setId: Long) {
+        val state = workout.value ?: return
+        viewModelScope.launch { workouts.saveFinished(workoutId, state.deleteSet(exerciseId, setId)) }
     }
 
     /** Forgets the exercise's sets from workouts finished before [beforeMs]. */
