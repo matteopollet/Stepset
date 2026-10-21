@@ -223,7 +223,7 @@ components:
 
 Stepset runs a workout the way a recipe app runs cook mode: one full-screen step, the target at arm's-length scale, one thumb action. The world is stock Material 3 Expressive on the user's dynamic color (`MaterialExpressiveTheme` with `MotionScheme.expressive()`), so it reads as part of the Pixel rather than as a branded fitness product. Identity comes from three things only: a tonal stage that carries the current target, Google Sans Flex numerals in four fixed sizes, and Material shape morphs that carry state.
 
-Density is deliberately low in the session and ordinary elsewhere. The session screen stacks, top to bottom: app bar with elapsed time, wavy progress, exercise header, the stage (takes all remaining height), the logged-set correction row (rest only), the Up-next row, and a 96dp full-width primary button. Programs, Stats, History, Import and Settings use a Pixel-style large flexible top app bar over segmented list groups.
+Density is deliberately low in the session and ordinary elsewhere. The session screen stacks, top to bottom: app bar with elapsed time, wavy progress, exercise header, the stage (takes all remaining height), the logged-set correction row (rest only), and a 96dp full-width primary button. Changing the flow (next exercise, swap, skip, add) is one tap away in the app bar, never on the step itself. Programs, Stats, History, Import and Settings use a Pixel-style large flexible top app bar over segmented list groups.
 
 The rest phase is the signature: the stage turns neutral and hosts a colored blob that morphs circle → cookie → burst as rest runs out, while the countdown numerals thin from weight 760 to 240. Progress is legible from a bench without reading the number.
 
@@ -251,7 +251,7 @@ The palette is whatever the device's dynamic scheme provides; the values in the 
 ### Neutral
 - **Surface** (surface / on-surface): screen background and session top app bar.
 - **Rest Stage** (surface-container): the stage while resting, and the container of segmented list items outside the session.
-- **Raised Row** (surface-container-high): the Up-next row, Overview rows, and Next-sheet list items.
+- **Raised Row** (surface-container-high): Overview rows and Next-sheet list items.
 - **Quiet Text** (on-surface-variant): plan summaries, hints, elapsed clock, pending set cells.
 - **Hairline** (outline-variant): 1dp border of pending set cells.
 - **Error** (error): destructive actions only (remove exercise text, the numpad delete icon).
@@ -275,9 +275,9 @@ The palette is whatever the device's dynamic scheme provides; the values in the 
 The Material 3 baseline scale is kept (sizes and line heights from the library defaults), with family swapped and three weight overrides: headlines 600, titleLarge 500, labelLarge 600.
 
 - **Headline** (600, 28sp / 24sp): exercise name on the step (headlineMedium); sheet titles, empty-state titles (headlineSmall).
-- **Title** (500, 22sp / 16sp / 14sp): primary button labels and session name (titleLarge); rest phase label, Up-next exercise, caption under the target (titleMedium); "next" line during rest, logged-set line, section headers (titleSmall).
+- **Title** (500, 22sp / 16sp / 14sp): primary button labels and session name (titleLarge); rest phase label, caption under the target, the progression line (titleMedium); "next" line during rest, logged-set line, section headers (titleSmall).
 - **Body** (400, 16sp / 14sp / 12sp): last-time line and empty-state body (bodyLarge); plan summaries (bodyMedium); hints (bodySmall).
-- **Label** (600 / 500, 14sp / 12sp): "Up next" label, bodyweight key (labelLarge); numpad field labels (labelMedium).
+- **Label** (600 / 500, 14sp / 12sp): "Up next" overline, bodyweight key, outcome badges (labelLarge); numpad field labels (labelMedium).
 
 ### The four numerals (`Numerals` in `Type.kt`)
 - **Stage** (104sp / 108sp, weight 600): the target load and reps. Auto-sizes down to 36sp rather than wrapping.
@@ -312,7 +312,7 @@ Flat by default. Depth is tonal: surface → surface-container → surface-conta
 Generously rounded rectangles for containers, Material shape morphs for state.
 
 - **Stage** (40dp): the lifting stage, rest stage, and all-done stage.
-- **Value / row** (24dp): tappable stage values and the Up-next row.
+- **Value** (24dp): tappable stage values.
 - **Overview row** (20dp) and **set cell** (12dp).
 - **Banner** (28dp top corners only): the resume banner above the navigation bar; the import format card also uses 28dp.
 - **Buttons** use `ButtonDefaults.shapes()` (fully rounded at rest, squarer when pressed). Adjacent choices use connected button groups (`connectedLeading/Middle/TrailingButtonShapes`) with `ButtonGroupDefaults.ConnectedSpaceBetween` gaps.
@@ -337,7 +337,8 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 ### Cards / Containers
 - **Stage:** `Surface` with 40dp corners; primary-container while lifting, surface-container while resting (animated), tertiary-container when all is done.
 - **Tappable value:** 24dp-corner surface at content color 8% alpha, opens the numpad.
-- **Up-next row:** surface-container-high, 24dp corners, 14dp × 20dp padding; label, exercise name, plan summary, swap icon. Opens the Next sheet.
+- **Progression line:** under the target, in primary titleMedium, "Progression · +2,5 kg" or "+1 rep" when the proposed set pushes past last time; "Objectif · …" when the user moved off the suggestion.
+- **Outcome badge:** in the workout detail, beside an exercise name: "Record" on primary with a trophy icon, or the gain over last time ("+2,5 kg", "+1 rep") on secondary-container; 8dp corners, labelLarge. A primary summary line ("1 record · 2 en progrès") sits under the workout totals.
 
 ### Inputs / Fields
 - **Numpad sheet:** modal bottom sheet opened fully expanded, 16dp gutter, 8dp gaps. 4 × 4 keys: digits are outlined buttons, utilities (+, −, previous, bodyweight) are tonal. First key press replaces the value; ± steps 2.5 kg or 5 lb. The decimal key shows the locale separator, matching every displayed load. Optional "apply to remaining sets" checkbox row, then a 64dp Done button; when editing a logged set, a 64dp outlined delete button in error color sits to its left and always asks for confirmation.
@@ -345,7 +346,7 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 ### Navigation
 - **Bottom:** `ShortNavigationBar` with four destinations (Programs, Stats, History, Settings); outlined icons at rest, rounded filled icons when selected.
 - **Resume banner:** primary-container strip with 28dp top corners above the navigation bar while a workout is active, showing the rest countdown or elapsed time and a Resume button.
-- **Session top bar:** small `TopAppBar` on surface, session name (titleLarge) over the elapsed clock (Numerals.Row); actions: Overview grid, overflow menu (Finish, Discard).
+- **Session top bar:** small `TopAppBar` on surface, session name (titleLarge) over the elapsed clock (Numerals.Row); actions: La suite (swap-vert icon, opens the Next sheet), Overview grid, overflow menu (Finish, Discard in error color).
 - **Progress:** `LinearWavyProgressIndicator`, full width, sets done ÷ planned sets.
 
 ### Sheets
@@ -369,7 +370,7 @@ A 144dp Cookie9Sided badge in primary-container holding a 56dp icon, then headli
 ### Do:
 - **Do** read every color from `MaterialTheme.colorScheme`; add hex only to the fallback schemes in `Color.kt`.
 - **Do** use one of the four `Numerals` styles for any number read in a session (Stage 104sp, Timer 120sp, Chip 22sp, Row 16sp).
-- **Do** keep the session to one step: header, stage, Up-next row, and one full-width 96dp primary button at the bottom.
+- **Do** keep the session to one step: header, stage, and one full-width 96dp primary button at the bottom.
 - **Do** express state with Material shapes and container roles (Circle, Cookie9Sided, SoftBurst; primary / tertiary containers) before adding icons or text.
 - **Do** keep set-logging controls (primary button, numpad keys and fields, rep correction) at 56dp or taller; secondary rest controls use default Material button heights.
 - **Do** honor disabled animations: snap morphs, stop rotation.
