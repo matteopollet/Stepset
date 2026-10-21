@@ -15,6 +15,7 @@ import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.completeSet
 import io.github.matteopollet.stepset.domain.deviationFrom
+import io.github.matteopollet.stepset.domain.Program
 import io.github.matteopollet.stepset.domain.exerciseKey
 import io.github.matteopollet.stepset.domain.performedSession
 import io.github.matteopollet.stepset.domain.suggestNext
@@ -88,6 +89,23 @@ class SessionViewModel(
                 }
             }
         }
+    }
+
+    /** Every exercise name already lifted, most recent first: one tap instead of typing. */
+    val knownExercises: StateFlow<List<String>> = workouts.allWorkingSets
+        .map { sets -> sets.asReversed().map { it.exerciseName }.distinctBy(::exerciseKey) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** A session started empty, not from a program. */
+    val isFree: Boolean get() = controller.active.value?.programId == null
+
+    /** Finishes a free session and keeps what was lifted as a one-session program named [name]. */
+    suspend fun finishAsProgram(name: String): Long? {
+        val active = controller.active.value ?: return null
+        val session = active.state.performedSession(SessionPlan(name, emptyList())).copy(name = name)
+        val workoutId = controller.finish()
+        if (workoutId != null && session.exercises.isNotEmpty()) programs.save(Program(name, listOf(session)))
+        return workoutId
     }
 
     private var lastCompletedAtMs = 0L

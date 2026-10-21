@@ -12,7 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
@@ -27,6 +27,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
+import io.github.matteopollet.stepset.ui.common.CreateRow
 import io.github.matteopollet.stepset.ui.common.EmptyState
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.rememberSessionStarter
@@ -64,6 +66,15 @@ fun ProgramsScreen(onOpenProgram: (Long) -> Unit, onImport: () -> Unit, onStarte
     }
 
     val requestStart = rememberSessionStarter<SessionSuggestion> { start(it) }
+    val freeName = stringResource(R.string.free_session)
+    val requestFree = rememberSessionStarter<Unit> {
+        scope.launch {
+            when (viewModel.startFree(freeName)) {
+                StartResult.Started -> onStarted()
+                StartResult.AnotherInProgress -> snackbar.showSnackbar(finishCurrentFirst)
+            }
+        }
+    }
 
     StepsetScaffold(
         title = stringResource(R.string.nav_programs),
@@ -72,7 +83,7 @@ fun ProgramsScreen(onOpenProgram: (Long) -> Unit, onImport: () -> Unit, onStarte
             if (!programs.isNullOrEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = onImport,
-                    icon = { Icon(Icons.Rounded.ContentPaste, contentDescription = null) },
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.action_import)) },
                 )
             }
@@ -86,12 +97,17 @@ fun ProgramsScreen(onOpenProgram: (Long) -> Unit, onImport: () -> Unit, onStarte
                 body = stringResource(R.string.programs_empty_body),
                 modifier = Modifier.padding(padding),
             ) {
+                // Training first: no program needed to start, adding one is the second step.
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = onImport, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.LargeContentPadding) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
-                        Text(stringResource(R.string.action_import), style = MaterialTheme.typography.titleLarge)
+                    Button(onClick = { requestFree(Unit) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.LargeContentPadding) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
+                        Text(stringResource(R.string.free_session_start), style = MaterialTheme.typography.titleLarge)
                     }
-                    FilledTonalButton(onClick = { viewModel.addExample(french, onOpenProgram) }, shapes = ButtonDefaults.shapes()) {
+                    FilledTonalButton(onClick = onImport, shapes = ButtonDefaults.shapes()) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        Text(stringResource(R.string.action_import))
+                    }
+                    TextButton(onClick = { viewModel.addExample(french, onOpenProgram) }) {
                         Text(stringResource(R.string.action_try_example))
                     }
                 }
@@ -107,6 +123,15 @@ fun ProgramsScreen(onOpenProgram: (Long) -> Unit, onImport: () -> Unit, onStarte
             ) {
                 ui.next?.let { next ->
                     item(key = "next") { NextSessionCard(next, onStart = { requestStart(next) }, onOpen = { onOpenProgram(next.programId) }) }
+                }
+                item(key = "free") {
+                    CreateRow(
+                        Icons.Rounded.Add,
+                        stringResource(R.string.free_session),
+                        Modifier.padding(top = if (ui.next != null) 4.dp else 0.dp, bottom = 12.dp),
+                        body = stringResource(R.string.free_session_body),
+                        onClick = { requestFree(Unit) },
+                    )
                 }
                 itemsIndexed(programs, key = { _, it -> it.id }) { index, stored ->
                     val program = stored.program

@@ -45,6 +45,7 @@ import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.ExerciseStatus
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.ui.common.CreateRow
 import io.github.matteopollet.stepset.ui.common.formatLoad
 import io.github.matteopollet.stepset.ui.common.rememberExpandedSheetState
 import io.github.matteopollet.stepset.ui.common.repsLabel
@@ -99,23 +100,7 @@ fun OverviewSheet(
                 )
             }
             item {
-                // Outlined like a pending cell: something that is not there yet.
-                Surface(
-                    onClick = onAddExercise,
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Add, contentDescription = null)
-                        Text(
-                            stringResource(R.string.next_add_exercise),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
-                    }
-                }
+                CreateRow(Icons.Rounded.Add, stringResource(R.string.next_add_exercise), Modifier.padding(top = 4.dp), onClick = onAddExercise)
             }
             item { Spacer(Modifier.height(16.dp)) }
         }

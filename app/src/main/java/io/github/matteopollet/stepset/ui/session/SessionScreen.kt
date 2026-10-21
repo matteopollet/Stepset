@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -59,6 +60,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import java.util.Date
+import java.text.SimpleDateFormat
+import androidx.compose.ui.platform.LocalConfiguration
+import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -137,8 +142,14 @@ fun SessionScreen(
     var menuOpen by remember { mutableStateOf(false) }
 
     var finishSync by remember { mutableStateOf<FinishDeviation?>(null) }
+    var saveFree by remember { mutableStateOf(false) }
+    val knownExercises by viewModel.knownExercises.collectAsStateWithLifecycle()
 
     fun finish() {
+        if (viewModel.isFree && state.loggedSets.isNotEmpty() && !saveFree) {
+            saveFree = true
+            return
+        }
         scope.launch {
             val deviation = viewModel.deviation()
             if (deviation == null) {
@@ -221,7 +232,11 @@ fun SessionScreen(
 
             val current = state.current
             if (current == null) {
-                AllDoneStage(Modifier.weight(1f))
+                AllDoneStage(
+                    empty = state.exercises.isEmpty(),
+                    onAddExercise = { sheet = SessionSheet.AddExercise },
+                    modifier = Modifier.weight(1f),
+                )
             } else {
                 ExerciseHeader(current, unit, onShowInfo = { sheet = SessionSheet.Info })
                 SessionStage(
@@ -259,7 +274,18 @@ fun SessionScreen(
                 )
             }
 
-            if (current == null) {
+            if (current == null && state.exercises.isEmpty()) {
+                // A free session starts here: the one action is naming the first exercise.
+                Button(
+                    onClick = { sheet = SessionSheet.AddExercise },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.next_add_exercise), style = MaterialTheme.typography.titleLarge)
+                }
+            } else if (current == null) {
                 Button(
                     onClick = ::finish,
                     shapes = ButtonDefaults.shapes(),
@@ -307,11 +333,13 @@ fun SessionScreen(
         SessionSheet.Swap -> state.current?.let { run ->
             SwapExerciseDialog(
                 currentName = run.name,
+                suggestions = knownExercises,
                 onDismiss = { sheet = null },
                 onConfirm = { name -> viewModel.update { swapExercise(run.id, name) }; sheet = null },
             )
         }
         SessionSheet.AddExercise -> AddExerciseDialog(
+            suggestions = knownExercises,
             onDismiss = { sheet = null },
             onConfirm = { name, sets, reps ->
                 viewModel.update { addExercise(name, sets, reps, ui.settings.defaultRestSeconds) }
@@ -354,6 +382,23 @@ fun SessionScreen(
                 leaving = true
                 scope.launch { onFinished(viewModel.finish(deviation, choice)) }
             },
+        )
+    }
+
+    if (saveFree) {
+        // Named after its day, so it never reads like the "Free session" action that made it.
+        val locale = LocalConfiguration.current.locales[0]
+        val day = remember(state.startedAtMs) {
+            SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(Date(state.startedAtMs))
+        }
+        SaveFreeSessionDialog(
+            initialName = stringResource(R.string.free_program_name, day),
+            onDismiss = { saveFree = false },
+            onSave = { name ->
+                leaving = true
+                scope.launch { onFinished(viewModel.finishAsProgram(name)) }
+            },
+            onSkip = { finish() },
         )
     }
 

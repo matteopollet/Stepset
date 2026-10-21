@@ -8,8 +8,10 @@ import io.github.matteopollet.stepset.data.StoredProgram
 import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.domain.ExercisePlan
 import io.github.matteopollet.stepset.domain.Program
+import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.withAddedSession
 import io.github.matteopollet.stepset.format.DecodeError
 import io.github.matteopollet.stepset.format.DecodeResult
 import io.github.matteopollet.stepset.format.HistoryResult
@@ -34,6 +36,8 @@ data class ImportUi(
     val history: List<WorkoutState>? = null,
     /** Set when editing an existing program instead of importing a new one. */
     val editingId: Long? = null,
+    /** True when the review started empty: a program written by hand. */
+    val creating: Boolean = false,
 )
 
 /** Import flow: raw text → decoded program or history → user review and fixes → saved. */
@@ -77,7 +81,14 @@ class ImportViewModel(
         }
     }
 
-    fun backToText() = _ui.update { if (it.editingId != null) it else it.copy(review = null, history = null) }
+    /** Opens the review on an empty program, to write one by hand with the same editor. */
+    fun startBlank(programName: String, sessionName: String) = _ui.update {
+        it.copy(review = Program(programName, listOf(SessionPlan(sessionName, emptyList()))), error = null, creating = true)
+    }
+
+    fun addSession(name: String) = editReview { it.copy(sessions = it.sessions.withAddedSession(name)) }
+
+    fun backToText() = _ui.update { if (it.editingId != null) it else it.copy(review = null, history = null, creating = false) }
 
     fun renameProgram(name: String) = editReview { it.copy(name = name) }
 

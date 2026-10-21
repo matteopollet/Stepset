@@ -69,6 +69,13 @@ class ProgramsViewModel(
         viewModelScope.launch { onAdded(programs.save(ExamplePrograms.pushPullLegs(french))) }
     }
 
+    /** Starts an empty session; exercises are added as the lifter goes. */
+    suspend fun startFree(name: String): StartResult {
+        if (controller.active.value != null) return StartResult.AnotherInProgress
+        controller.start(null, null, SessionPlan(name, emptyList()), settings.settings.first().defaultRestSeconds)
+        return StartResult.Started
+    }
+
     suspend fun start(suggestion: SessionSuggestion): StartResult {
         if (controller.active.value != null) return StartResult.AnotherInProgress
         // Re-read the program: the suggestion may predate an edit.

@@ -42,9 +42,23 @@
     </plurals>
 
     <!-- Programs -->
-    <string name="programs_empty_title">Importe ton programme</string>
-    <string name="programs_empty_body">Colle un programme venu de ChatGPT, Claude, Gemini ou de ton coach, vérifie-le, et commence ta séance une minute plus tard.</string>
-    <string name="action_import">Importer un programme</string>
+    <string name="free_session">Séance libre</string>
+    <string name="free_session_start">Commencer une séance libre</string>
+    <string name="free_session_body">Ajoute tes exercices au fil de la séance</string>
+    <string name="empty_session_title">Ajoute ton premier exercice</string>
+    <string name="empty_session_body">Le nom suffit : Stepset retrouve ta dernière fois et propose la suite.</string>
+    <string name="save_free_title">Garder cette séance ?</string>
+    <string name="save_free_body">Enregistre-la comme programme pour la relancer en un tap.</string>
+    <string name="action_save">Enregistrer</string>
+    <string name="free_program_name">Séance du %1$s</string>
+    <string name="action_no_thanks">Non merci</string>
+    <string name="create_by_hand">Créer à la main</string>
+    <string name="create_by_hand_body">Nomme ta séance, ajoute tes exercices</string>
+    <string name="new_program_name">Mon programme</string>
+    <string name="new_session_name">Séance %1$s</string>
+    <string name="programs_empty_title">Prêt quand tu l\'es</string>
+    <string name="programs_empty_body">Lance une séance libre et ajoute tes exercices au fur et à mesure, ou ajoute ton programme : à la main, depuis ton IA ou ton coach.</string>
+    <string name="action_import">Ajouter un programme</string>
     <string name="action_try_example">Essayer le programme d\'exemple</string>
     <string name="action_start">Démarrer</string>
     <string name="next_session_label">À toi de jouer</string>
@@ -73,7 +87,7 @@
     <string name="session_up_next">Ensuite</string>
     <string name="session_replaces">Remplace %1$s</string>
     <string name="session_all_done_title">Tous les exercices sont faits</string>
-    <string name="session_all_done_body">Ajoute une série ou un exercice depuis la vue d\'ensemble, ou termine pour enregistrer la séance.</string>
+    <string name="session_all_done_body">Ajoute un exercice, ou termine pour enregistrer la séance.</string>
     <string name="session_finish">Terminer la séance</string>
     <string name="session_discard">Abandonner la séance</string>
     <string name="session_discard_title">Abandonner cette séance ?</string>
@@ -147,7 +161,7 @@
     <string name="numpad_increase">Augmenter</string>
 
     <!-- Import -->
-    <string name="import_title">Importer un programme</string>
+    <string name="import_title">Ajouter un programme</string>
     <string name="import_paste_hint">Colle le programme donné par ton IA ou ton coach</string>
     <string name="import_paste">Coller</string>
     <string name="import_open_file">Ouvrir un fichier</string>
@@ -161,6 +175,8 @@
     <string name="import_error_version">Ce programme utilise la version %1$d du format. Mets Stepset à jour pour l\'importer.</string>
     <string name="import_error_empty">Ce programme ne contient aucun exercice.</string>
     <string name="import_error_file">Impossible d\'ouvrir ce fichier.</string>
+    <string name="new_program_title">Nouveau programme</string>
+    <string name="create_body">Ajoute tes exercices. Rien n\'est enregistré avant ta validation.</string>
     <string name="review_title">Vérifie ton programme</string>
     <string name="review_body">Touche un exercice pour le corriger. Rien n\'est enregistré avant ta validation.</string>
     <string name="review_save">Enregistrer le programme</string>

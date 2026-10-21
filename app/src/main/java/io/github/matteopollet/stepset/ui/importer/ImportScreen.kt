@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -67,6 +68,7 @@ import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.format.DecodeError
 import io.github.matteopollet.stepset.format.ExamplePrograms
+import io.github.matteopollet.stepset.ui.common.CreateRow
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.planSummary
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
@@ -92,7 +94,7 @@ fun ImportScreen(initialText: String?, editProgramId: Long?, onBack: () -> Unit,
         review != null -> {
             val dismiss = if (ui.editingId != null) onBack else viewModel::backToText
             BackHandler(onBack = dismiss)
-            ReviewStep(review, unit, viewModel, editing = ui.editingId != null, onBack = dismiss, onSaved = onSaved)
+            ReviewStep(review, unit, viewModel, editing = ui.editingId != null, creating = ui.creating, onBack = dismiss, onSaved = onSaved)
         }
         ui.editingId != null -> StepsetScaffold(
             title = stringResource(R.string.edit_program_title),
@@ -191,6 +193,14 @@ private fun PasteStep(ui: ImportUi, viewModel: ImportViewModel, onBack: () -> Un
                     Text(stringResource(R.string.import_open_file))
                 }
             }
+            val programName = stringResource(R.string.new_program_name)
+            val sessionName = stringResource(R.string.new_session_name, "A")
+            CreateRow(
+                Icons.Rounded.Edit,
+                stringResource(R.string.create_by_hand),
+                body = stringResource(R.string.create_by_hand_body),
+                onClick = { viewModel.startBlank(programName, sessionName) },
+            )
         }
     }
 }
@@ -214,6 +224,7 @@ private fun ReviewStep(
     unit: WeightUnit,
     viewModel: ImportViewModel,
     editing: Boolean,
+    creating: Boolean,
     onBack: () -> Unit,
     onSaved: (Long) -> Unit,
 ) {
@@ -222,7 +233,13 @@ private fun ReviewStep(
     var conflict by remember { mutableStateOf<StoredProgram?>(null) }
     val scope = rememberCoroutineScope()
     StepsetScaffold(
-        title = stringResource(if (editing) R.string.edit_program_title else R.string.review_title),
+        title = stringResource(
+            when {
+                editing -> R.string.edit_program_title
+                creating -> R.string.new_program_title
+                else -> R.string.review_title
+            },
+        ),
         onBack = onBack,
         bottomBar = {
             Button(
@@ -244,7 +261,7 @@ private fun ReviewStep(
         ) {
             item {
                 Text(
-                    stringResource(R.string.review_body),
+                    stringResource(if (creating) R.string.create_body else R.string.review_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp, bottom = 16.dp),
@@ -293,6 +310,12 @@ private fun ReviewStep(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            }
+            item(key = "add-session") {
+                val name = stringResource(R.string.new_session_name, ('A' + program.sessions.size).toString())
+                CreateRow(Icons.Rounded.Add, stringResource(R.string.session_add), Modifier.padding(top = 16.dp)) {
+                    viewModel.addSession(name)
                 }
             }
         }

@@ -41,9 +41,23 @@
     </plurals>
 
     <!-- Programs -->
-    <string name="programs_empty_title">Bring your program</string>
-    <string name="programs_empty_body">Paste a program from ChatGPT, Claude, Gemini or your coach, check it, and start training a minute later.</string>
-    <string name="action_import">Import a program</string>
+    <string name="free_session">Free session</string>
+    <string name="free_session_start">Start a free session</string>
+    <string name="free_session_body">Add exercises as you go</string>
+    <string name="empty_session_title">Add your first exercise</string>
+    <string name="empty_session_body">A name is enough: Stepset finds your last time and suggests what comes next.</string>
+    <string name="save_free_title">Keep this session?</string>
+    <string name="save_free_body">Save it as a program to start it again in one tap.</string>
+    <string name="action_save">Save</string>
+    <string name="free_program_name">Session of %1$s</string>
+    <string name="action_no_thanks">No thanks</string>
+    <string name="create_by_hand">Write it by hand</string>
+    <string name="create_by_hand_body">Name your session, add your exercises</string>
+    <string name="new_program_name">My program</string>
+    <string name="new_session_name">Session %1$s</string>
+    <string name="programs_empty_title">Ready when you are</string>
+    <string name="programs_empty_body">Start a free session and add exercises as you go, or add your program: by hand, from your AI or from your coach.</string>
+    <string name="action_import">Add a program</string>
     <string name="action_try_example">Try the example program</string>
     <string name="action_start">Start</string>
     <string name="next_session_label">Next up</string>
@@ -72,7 +86,7 @@
     <string name="session_up_next">Up next</string>
     <string name="session_replaces">Replaces %1$s</string>
     <string name="session_all_done_title">Every exercise is done</string>
-    <string name="session_all_done_body">Add a set or an exercise from the overview, or finish to save the workout.</string>
+    <string name="session_all_done_body">Add an exercise, or finish to save the workout.</string>
     <string name="session_finish">Finish workout</string>
     <string name="session_discard">Discard workout</string>
     <string name="session_discard_title">Discard this workout?</string>
@@ -146,7 +160,7 @@
     <string name="numpad_increase">Increase</string>
 
     <!-- Import -->
-    <string name="import_title">Import a program</string>
+    <string name="import_title">Add a program</string>
     <string name="import_paste_hint">Paste the program your AI or coach gave you</string>
     <string name="import_paste">Paste</string>
     <string name="import_open_file">Open a file</string>
@@ -160,6 +174,8 @@
     <string name="import_error_version">This program uses format version %1$d. Update Stepset to import it.</string>
     <string name="import_error_empty">This program has no exercises.</string>
     <string name="import_error_file">This file can\'t be opened.</string>
+    <string name="new_program_title">New program</string>
+    <string name="create_body">Add your exercises. Nothing is saved until you confirm.</string>
     <string name="review_title">Check your program</string>
     <string name="review_body">Tap an exercise to fix it. Nothing is saved until you confirm.</string>
     <string name="review_save">Save program</string>

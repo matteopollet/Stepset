@@ -87,4 +87,15 @@ class SessionSyncTest {
         assertEquals("Machine press", performed.exercises[0].name)
         assertNull(performed.exercises[0].loadStepKg)
     }
+
+    @Test
+    fun `a free session becomes the plan of what was added`() {
+        val free = startWorkout(null, SessionPlan("Free", emptyList()), defaultRestSeconds = 90, nowMs = 0)
+        assertNull(free.currentId)
+        val state = free.addExercise("Squat", sets = 3, reps = RepTarget(8), restSeconds = 120).let { it.completeSet(1) }
+        val plan = state.performedSession(SessionPlan("Leg day", emptyList()))
+        assertEquals(listOf("Squat"), plan.exercises.map { it.name })
+        assertEquals(3, plan.exercises.single().sets.size)
+        assertEquals(120, plan.exercises.single().restSeconds)
+    }
 }

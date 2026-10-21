@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -420,22 +421,40 @@ private fun phaseShape(phase: RestPhase): RoundedPolygon = when (phase) {
     RestPhase.Overtime -> MaterialShapes.SoftBurst
 }
 
-/** Shown in place of the stage when every exercise is done. */
+/**
+ * Shown in place of the stage when there is no exercise to lift: a free session that has
+ * not started yet (primary: ready to act), or every exercise done (tertiary: a phase ends).
+ */
 @Composable
-fun AllDoneStage(modifier: Modifier = Modifier) {
+fun AllDoneStage(empty: Boolean, onAddExercise: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(40.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
+        color = if (empty) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
     ) {
         Column(
             Modifier.fillMaxSize().padding(32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.session_all_done_title), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text(
+                stringResource(if (empty) R.string.empty_session_title else R.string.session_all_done_title),
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center,
+            )
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.session_all_done_body), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text(
+                stringResource(if (empty) R.string.empty_session_body else R.string.session_all_done_body),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            if (!empty) {
+                FilledTonalButton(onClick = onAddExercise, modifier = Modifier.padding(top = 24.dp)) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.next_add_exercise))
+                }
+            }
         }
     }
 }

@@ -1,6 +1,9 @@
 package io.github.matteopollet.stepset.ui.session
 
 import androidx.compose.foundation.layout.Arrangement
+import io.github.matteopollet.stepset.domain.exerciseKey
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,7 +54,7 @@ fun DeleteSetDialog(run: ExerciseRun, set: LoggedSet, unit: WeightUnit, onDismis
 
 /** Asks for the name of the exercise that replaces [currentName]. */
 @Composable
-fun SwapExerciseDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+fun SwapExerciseDialog(currentName: String, suggestions: List<String>, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -59,14 +62,17 @@ fun SwapExerciseDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (S
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.swap_title, currentName)) },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.exercise_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.exercise_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                NameSuggestions(suggestions.filterNot { exerciseKey(it) == exerciseKey(currentName) }, name) { name = it }
+            }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_confirm)) }
@@ -77,7 +83,7 @@ fun SwapExerciseDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (S
 
 /** Asks for an unplanned exercise: name, number of sets and target reps. */
 @Composable
-fun AddExerciseDialog(onDismiss: () -> Unit, onConfirm: (name: String, sets: Int, reps: RepTarget?) -> Unit) {
+fun AddExerciseDialog(suggestions: List<String>, onDismiss: () -> Unit, onConfirm: (name: String, sets: Int, reps: RepTarget?) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var sets by rememberSaveable { mutableStateOf("3") }
     var reps by rememberSaveable { mutableStateOf("10") }
@@ -96,6 +102,7 @@ fun AddExerciseDialog(onDismiss: () -> Unit, onConfirm: (name: String, sets: Int
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
+                NameSuggestions(suggestions, name) { name = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     NumberField(sets, { sets = it }, stringResource(R.string.sets_label), Modifier.weight(1f))
                     NumberField(reps, { reps = it }, stringResource(R.string.reps_label), Modifier.weight(1f))
@@ -121,5 +128,48 @@ fun NumberField(value: String, onValueChange: (String) -> Unit, label: String, m
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Next),
         modifier = modifier,
+    )
+}
+
+/**
+ * Exercises already lifted that match what is typed, as chips: a tap fills the name, so
+ * the history and the progression suggestions find it under the same spelling.
+ */
+@Composable
+private fun NameSuggestions(names: List<String>, typed: String, onPick: (String) -> Unit) {
+    val query = exerciseKey(typed)
+    val matches = names.filter { exerciseKey(it).contains(query) && exerciseKey(it) != query }.take(MAX_SUGGESTIONS)
+    if (matches.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        matches.forEach { name -> SuggestionChip(onClick = { onPick(name) }, label = { Text(name) }) }
+    }
+}
+
+private const val MAX_SUGGESTIONS = 6
+
+/** Offers to keep a free session as a program, named, so it starts in one tap next time. */
+@Composable
+fun SaveFreeSessionDialog(initialName: String, onDismiss: () -> Unit, onSave: (String) -> Unit, onSkip: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initialName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.save_free_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.save_free_body))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.program_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onSkip) { Text(stringResource(R.string.action_no_thanks)) } },
     )
 }
