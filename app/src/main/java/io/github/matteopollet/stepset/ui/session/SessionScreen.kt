@@ -153,11 +153,13 @@ fun SessionScreen(
     }
 
     fun openNumpad(field: NumpadField, target: NumpadTarget = NumpadTarget.Draft, completeOnConfirm: Boolean = false) {
-        val run = state.current ?: return
-        val previous = run.logged.lastOrNull()
         numpad = when (target) {
-            NumpadTarget.Draft -> run.nextDraft.let {
-                NumpadRequest(target, field, it.reps, it.loadKg, previous?.reps, previous?.loadKg, completeOnConfirm)
+            NumpadTarget.Draft -> {
+                val run = state.current ?: return
+                val previous = run.logged.lastOrNull()
+                run.nextDraft.let {
+                    NumpadRequest(target, field, it.reps, it.loadKg, previous?.reps, previous?.loadKg, completeOnConfirm)
+                }
             }
             is NumpadTarget.Logged -> {
                 val set = state.exercise(target.exerciseId)?.logged?.firstOrNull { it.id == target.setId } ?: return
@@ -314,6 +316,7 @@ fun SessionScreen(
             unit = unit,
             onDismiss = { sheet = null },
             onSelect = { id -> viewModel.update { selectExercise(id) }; sheet = null },
+            onEditSet = { exerciseId, setId -> sheet = null; openNumpad(NumpadField.Load, NumpadTarget.Logged(exerciseId, setId)) },
         )
         SessionSheet.Swap -> state.current?.let { run ->
             SwapExerciseDialog(

@@ -9,6 +9,7 @@ import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.data.db.WorkoutEntity
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.addLoggedSet
 import io.github.matteopollet.stepset.domain.editSet
 import io.github.matteopollet.stepset.format.WorkoutExport
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +55,12 @@ class WorkoutDetailViewModel(
                 state.editSet(exerciseId, setId, reps = reps, loadKg = loadKg, clearLoad = loadKg == null),
             )
         }
+    }
+
+    /** Adds a set that was lifted but never logged. */
+    fun addSet(exerciseId: Long, reps: Int, loadKg: Double?) {
+        val state = workout.value ?: return
+        viewModelScope.launch { workouts.saveFinished(workoutId, state.addLoggedSet(exerciseId, reps, loadKg)) }
     }
 
     /** Forgets the exercise's sets from workouts finished before [beforeMs]. */

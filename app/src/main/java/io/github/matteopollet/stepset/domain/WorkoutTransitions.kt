@@ -96,6 +96,21 @@ fun WorkoutState.editSet(
     )
 }
 
+/** Adds a set that was lifted but never logged, from the history; it takes the time of the exercise's last set. */
+fun WorkoutState.addLoggedSet(exerciseId: Long, reps: Int, loadKg: Double?): WorkoutState {
+    val run = exercise(exerciseId) ?: return this
+    val last = run.logged.lastOrNull()
+    val set = LoggedSet(
+        id = nextId(),
+        reps = reps,
+        loadKg = loadKg,
+        type = last?.type ?: SetType.Normal,
+        completedAtMs = last?.completedAtMs ?: startedAtMs,
+    )
+    val updated = run.copy(logged = run.logged + set, targetSets = maxOf(run.targetSets, run.logged.size + 1))
+    return replace(updated).copy(lastId = set.id)
+}
+
 /** Removes a logged set. The exercise reopens if it no longer reaches its target. */
 fun WorkoutState.deleteSet(exerciseId: Long, setId: Long): WorkoutState {
     val next = updateRun(exerciseId) { run ->

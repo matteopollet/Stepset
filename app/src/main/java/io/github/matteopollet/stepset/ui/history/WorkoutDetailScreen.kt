@@ -1,6 +1,7 @@
 package io.github.matteopollet.stepset.ui.history
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,11 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
@@ -76,7 +79,8 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
     var progressFor by remember { mutableStateOf<String?>(null) }
-    var editingSet by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet>?>(null) }
+    // A null set means a new set appended to the exercise.
+    var editingSet by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet?>?>(null) }
 
     val state = workout ?: return
     val performed = state.exercises.filter { it.logged.isNotEmpty() }
@@ -163,6 +167,19 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                                     )
                                 }
                             }
+                            val addLabel = stringResource(R.string.next_add_set)
+                            Surface(
+                                onClick = { editingSet = run to null },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    contentDescription = addLabel,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).size(20.dp),
+                                )
+                            }
                         }
                     },
                     shapes = ListItemDefaults.segmentedShapes(index, performed.size),
@@ -183,12 +200,17 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     }
 
     editingSet?.let { (run, set) ->
+        val last = run.logged.last()
         NumpadSheet(
-            request = NumpadRequest(NumpadTarget.Logged(run.id, set.id), NumpadField.Load, set.reps, set.loadKg, null, null),
+            request = if (set != null) {
+                NumpadRequest(NumpadTarget.Logged(run.id, set.id), NumpadField.Load, set.reps, set.loadKg, null, null)
+            } else {
+                NumpadRequest(NumpadTarget.Logged(run.id, -1), NumpadField.Load, last.reps, last.loadKg, last.reps, last.loadKg)
+            },
             unit = unit,
             onDismiss = { editingSet = null },
             onConfirm = { reps, load, _ ->
-                viewModel.updateSet(run.id, set.id, reps, load)
+                if (set != null) viewModel.updateSet(run.id, set.id, reps, load) else viewModel.addSet(run.id, reps, load)
                 editingSet = null
             },
         )

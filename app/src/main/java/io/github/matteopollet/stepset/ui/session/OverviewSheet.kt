@@ -37,7 +37,8 @@ import io.github.matteopollet.stepset.ui.theme.Numerals
 
 /**
  * The whole workout as a fixed grid: one row per exercise, one cell per set. Rows never
- * move; only values and states change in place. Tap a row to jump to that exercise.
+ * move; only values and states change in place. Tap a row to jump to that exercise, or a
+ * logged set to correct it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +47,7 @@ fun OverviewSheet(
     unit: WeightUnit,
     onDismiss: () -> Unit,
     onSelect: (Long) -> Unit,
+    onEditSet: (exerciseId: Long, setId: Long) -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
         LazyColumn(
@@ -60,14 +62,20 @@ fun OverviewSheet(
                 )
             }
             items(state.exercises, key = { it.id }) { run ->
-                OverviewRow(run, isCurrent = run.id == state.currentId, unit = unit, onClick = { onSelect(run.id) })
+                OverviewRow(
+                    run,
+                    isCurrent = run.id == state.currentId,
+                    unit = unit,
+                    onClick = { onSelect(run.id) },
+                    onEditSet = { setId -> onEditSet(run.id, setId) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, onClick: () -> Unit) {
+private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, onClick: () -> Unit, onEditSet: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -100,7 +108,7 @@ private fun OverviewRow(run: ExerciseRun, isCurrent: Boolean, unit: WeightUnit, 
                         plan != null -> cellText(plan.loadKg, repsLabel(plan.reps), unit)
                         else -> "–"
                     }
-                    SetCell(text, done = logged != null, next = isNext)
+                    SetCell(text, done = logged != null, next = isNext, onClick = logged?.let { { onEditSet(it.id) } })
                 }
             }
         }
@@ -111,9 +119,11 @@ private fun cellText(loadKg: Double?, reps: String, unit: WeightUnit): String =
     if (loadKg == null) reps else "${formatLoad(loadKg, unit)}×$reps"
 
 @Composable
-private fun SetCell(text: String, done: Boolean, next: Boolean) {
+private fun SetCell(text: String, done: Boolean, next: Boolean, onClick: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Surface(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
         shape = RoundedCornerShape(12.dp),
         color = if (done) colors.secondaryContainer else Color.Transparent,
         contentColor = if (done) colors.onSecondaryContainer else colors.onSurfaceVariant,

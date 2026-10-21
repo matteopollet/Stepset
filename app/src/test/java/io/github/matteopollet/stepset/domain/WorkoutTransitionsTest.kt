@@ -48,6 +48,18 @@ class WorkoutTransitionsTest {
     }
 
     @Test
+    fun `a forgotten set is added after the last one with its time`() {
+        val logged = start().completeSet(1_000).completeSet(2_000)
+        val state = logged.addLoggedSet(bench, reps = 9, loadKg = 75.0)
+        val sets = state.exercise(bench)!!.logged
+        assertEquals(listOf(12, 12, 9), sets.map { it.reps })
+        assertEquals(75.0, sets.last().loadKg!!, 0.0)
+        assertEquals(2_000, sets.last().completedAtMs)
+        assertEquals(sets.last().id, state.lastId)
+        assertTrue(sets.last().id > logged.lastId)
+    }
+
+    @Test
     fun `a corrected set can drop to bodyweight`() {
         var state = start().completeSet(1)
         val set = state.exercise(bench)!!.logged.single()
