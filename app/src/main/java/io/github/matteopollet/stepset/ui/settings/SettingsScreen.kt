@@ -1,5 +1,12 @@
 package io.github.matteopollet.stepset.ui.settings
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.time.LocalDate
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.material3.SnackbarHostState
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -57,8 +64,52 @@ fun SettingsScreen() {
     val context = LocalContext.current
     var pickRest by remember { mutableStateOf(false) }
     val colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    val backups = appContainer().backups
+    val snackbar = remember { SnackbarHostState() }
+    val backupDone = stringResource(R.string.backup_done)
+    val backupFailed = stringResource(R.string.backup_failed)
+    val restoreFailed = stringResource(R.string.restore_failed)
+    val restoreDone = stringResource(R.string.restore_done)
+    val restoreNothing = stringResource(R.string.restore_nothing)
+    val resources = LocalResources.current
+    val backupName = stringResource(R.string.backup_file_name, LocalDate.now().toString())
 
-    StepsetScaffold(title = stringResource(R.string.nav_settings)) { padding ->
+    // Local-first means the user holds the copy: one file out, one file back in.
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val saved = runCatching {
+                val text = backups.export(settings.unit)
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(text) }
+                }
+            }.isSuccess
+            snackbar.showSnackbar(if (saved) backupDone else backupFailed)
+        }
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = runCatching {
+                withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }
+            }.getOrNull()
+            val result = text?.let { backups.restore(it) }
+            snackbar.showSnackbar(
+                if (result == null) {
+                    restoreFailed
+                } else if (result.programs == 0 && result.workouts == 0) {
+                    restoreNothing
+                } else {
+                    restoreDone.format(
+                        resources.getQuantityString(R.plurals.programs_count, result.programs, result.programs),
+                        resources.getQuantityString(R.plurals.sessions_count, result.workouts, result.workouts),
+                    )
+                },
+            )
+        }
+    }
+
+    StepsetScaffold(title = stringResource(R.string.nav_settings), snackbarHostState = snackbar) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -121,6 +172,24 @@ fun SettingsScreen() {
                     onChange = { scope.launch { repository.setSound(it) } },
                     index = 3,
                 )
+            }
+
+            item { SectionHeader(stringResource(R.string.settings_data)) }
+            item {
+                ListItem(
+                    onClick = { saveBackup.launch(backupName) },
+                    supportingContent = { Text(stringResource(R.string.settings_backup_body)) },
+                    shapes = ListItemDefaults.segmentedShapes(0, 2),
+                    colors = colors,
+                ) { Text(stringResource(R.string.settings_backup)) }
+            }
+            item {
+                ListItem(
+                    onClick = { openBackup.launch(arrayOf("application/json", "text/*")) },
+                    supportingContent = { Text(stringResource(R.string.settings_restore_body)) },
+                    shapes = ListItemDefaults.segmentedShapes(1, 2),
+                    colors = colors,
+                ) { Text(stringResource(R.string.settings_restore)) }
             }
 
             item { SectionHeader(stringResource(R.string.settings_about)) }

@@ -25,6 +25,11 @@
     <string name="set_type_warmup">Échauffement</string>
     <string name="set_type_drop">Dégressive</string>
     <string name="set_type_failure">Jusqu\'à l\'échec</string>
+    <plurals name="programs_count">
+        <item quantity="one">%1$d programme</item>
+        <item quantity="many">%1$d programmes</item>
+        <item quantity="other">%1$d programmes</item>
+    </plurals>
     <plurals name="sessions_count">
         <item quantity="one">%1$d séance</item>
         <item quantity="many">%1$d séances</item>
@@ -303,6 +308,17 @@
     <string name="settings_sound_body">Ton son de notification dans tes écouteurs, même si le téléphone est en silencieux</string>
     <string name="settings_language">Langue</string>
     <string name="settings_language_body">Suit ton système ; modifiable dans les réglages Android</string>
+    <string name="settings_data">Données</string>
+    <string name="settings_backup">Sauvegarder mes données</string>
+    <string name="settings_backup_body">Programmes et historique dans un fichier, à garder où tu veux</string>
+    <string name="settings_restore">Restaurer une sauvegarde</string>
+    <string name="settings_restore_body">Ajoute ce qui manque, sans rien effacer</string>
+    <string name="backup_done">Sauvegarde enregistrée</string>
+    <string name="backup_failed">Impossible d\'écrire ce fichier</string>
+    <string name="restore_failed">Ce fichier n\'est pas une sauvegarde Stepset</string>
+    <string name="restore_nothing">Rien à ajouter : tout est déjà là</string>
+    <string name="restore_done">Restauré : %1$s · %2$s</string>
+    <string name="backup_file_name">stepset-sauvegarde-%1$s.json</string>
     <string name="settings_about">À propos</string>
     <string name="settings_about_body">Open source sous licence MIT. Tes programmes et tes séances ne quittent jamais cet appareil.</string>
 

@@ -27,6 +27,10 @@
     <string name="set_type_warmup">Warm-up</string>
     <string name="set_type_drop">Drop set</string>
     <string name="set_type_failure">To failure</string>
+    <plurals name="programs_count">
+        <item quantity="one">%1$d program</item>
+        <item quantity="other">%1$d programs</item>
+    </plurals>
     <plurals name="sessions_count">
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>
@@ -294,6 +298,17 @@
     <string name="settings_sound_body">Your notification sound in your earphones, even if the phone is on silent</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_body">Follows your system; change it in Android settings</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_backup">Back up my data</string>
+    <string name="settings_backup_body">Programs and history in one file, kept wherever you like</string>
+    <string name="settings_restore">Restore a backup</string>
+    <string name="settings_restore_body">Adds what is missing, deletes nothing</string>
+    <string name="backup_done">Backup saved</string>
+    <string name="backup_failed">Couldn\'t write this file</string>
+    <string name="restore_failed">This file is not a Stepset backup</string>
+    <string name="restore_nothing">Nothing to add: everything is already here</string>
+    <string name="restore_done">Restored: %1$s · %2$s</string>
+    <string name="backup_file_name">stepset-backup-%1$s.json</string>
     <string name="settings_about">About</string>
     <string name="settings_about_body">Open source under the MIT license. Your programs and workouts never leave this device.</string>
 

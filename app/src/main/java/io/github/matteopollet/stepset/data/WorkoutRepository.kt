@@ -102,14 +102,15 @@ class WorkoutRepository(
 
     /**
      * Inserts decoded workouts into history, skipping empty ones and any already present
-     * (same start time and session name), so re-importing the same document is a no-op.
+     * (same start second and session name — exports keep whole seconds), so re-importing
+     * the same document is a no-op.
      * Returns how many were actually added.
      */
     suspend fun importHistory(states: List<WorkoutState>): Int {
-        val existing = dao.finished().mapTo(HashSet()) { it.startedAtMs to it.sessionName }
+        val existing = dao.finished().mapTo(HashSet()) { it.startedAtMs / 1000 to it.sessionName }
         var imported = 0
         for (state in states) {
-            if (state.loggedSets.isEmpty() || !existing.add(state.startedAtMs to state.sessionName)) continue
+            if (state.loggedSets.isEmpty() || !existing.add(state.startedAtMs / 1000 to state.sessionName)) continue
             // workoutId 0 is rebound to the generated id inside the transaction
             val sets = performedSets(0, state)
             dao.importWorkout(

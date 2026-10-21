@@ -1,6 +1,7 @@
 package io.github.matteopollet.stepset
 
 import android.content.Context
+import io.github.matteopollet.stepset.data.BackupService
 import io.github.matteopollet.stepset.data.ProgramRepository
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.WorkoutRepository
@@ -18,5 +19,6 @@ class AppContainer(context: Context) {
     val programs = ProgramRepository(database.programDao())
     val workouts = WorkoutRepository(database.workoutDao())
     val settings = SettingsRepository(context)
+    val backups = BackupService(programs, workouts)
     val activeWorkout = ActiveWorkoutController(workouts, appScope)
 }
