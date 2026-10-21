@@ -153,8 +153,13 @@ fun StepsetApp(sharedText: String?, onSharedTextConsumed: () -> Unit) {
             exitTransition = {
                 if (initialState.isTopLevel() && targetState.isTopLevel()) fadeThroughOut() else sharedAxisOut(forward = true)
             },
-            popEnterTransition = { sharedAxisIn(forward = false) },
-            popExitTransition = { sharedAxisOut(forward = false) },
+            // Returning to Programs from another tab pops the back stack, yet it is still a tab switch.
+            popEnterTransition = {
+                if (initialState.isTopLevel() && targetState.isTopLevel()) fadeThroughIn() else sharedAxisIn(forward = false)
+            },
+            popExitTransition = {
+                if (initialState.isTopLevel() && targetState.isTopLevel()) fadeThroughOut() else sharedAxisOut(forward = false)
+            },
         ) {
             composable<ProgramsRoute> {
                 ProgramsScreen(
