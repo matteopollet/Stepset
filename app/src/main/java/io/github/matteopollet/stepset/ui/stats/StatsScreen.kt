@@ -138,11 +138,14 @@ private fun RhythmInstrument(rhythm: Rhythm) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.stats_rhythm), style = MaterialTheme.typography.titleMedium, color = onContainer)
                 Spacer(Modifier.weight(1f))
-                Text(
-                    stringResource(if (alert) R.string.stats_off_pace else R.string.stats_on_pace),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = onContainer.copy(alpha = 0.78f),
-                )
+                // No verdict before the cadence is known: "on pace" after a 3-week gap would lie.
+                if (rhythm.cadenceKnown) {
+                    Text(
+                        stringResource(if (alert) R.string.stats_off_pace else R.string.stats_on_pace),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = onContainer.copy(alpha = 0.78f),
+                    )
+                }
             }
             WeekStrip(
                 weeks = rhythm.weeks,

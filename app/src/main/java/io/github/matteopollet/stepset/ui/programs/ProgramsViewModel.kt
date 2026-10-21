@@ -9,6 +9,7 @@ import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.nextSessionIndex
+import io.github.matteopollet.stepset.domain.pickRoutine
 import io.github.matteopollet.stepset.domain.withAddedSession
 import io.github.matteopollet.stepset.domain.withCopiedSession
 import io.github.matteopollet.stepset.domain.withRenamedSession
@@ -44,8 +45,14 @@ class ProgramsViewModel(
     private val workouts: WorkoutRepository,
     private val controller: ActiveWorkoutController,
 ) : ViewModel() {
-    val ui: StateFlow<ProgramsUi> = combine(programs.programs, settings.settings, workouts.history) { list, prefs, history ->
-        val routine = list?.firstOrNull { it.id == prefs.routineProgramId }
+    val ui: StateFlow<ProgramsUi> = combine(
+        programs.programs,
+        settings.settings,
+        workouts.history,
+        controller.active,
+    ) { list, prefs, history, active ->
+        val routineId = pickRoutine(prefs.routineProgramId, list.orEmpty().map { it.id }, history.map { it.programId })
+        val routine = list?.firstOrNull { it.id == routineId }?.takeIf { active == null }
         val next = routine?.let { stored ->
             // Where the pointer is: own workouts when they exist, any matching name otherwise
             // (covers imported history, which carries no program id).
@@ -55,7 +62,7 @@ class ProgramsViewModel(
                 SessionSuggestion(stored.id, stored.program.name, index, stored.program.sessions[index])
             }
         }
-        ProgramsUi(list, prefs.unit, prefs.routineProgramId, next)
+        ProgramsUi(list, prefs.unit, routineId, next)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgramsUi())
 
     fun addExample(french: Boolean, onAdded: (Long) -> Unit) {

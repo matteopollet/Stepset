@@ -187,6 +187,10 @@ fun SessionScreen(
                     }
                 },
                 actions = {
+                    // Changing the flow (machine taken, skip, reorder) is one tap, never buried in the overflow.
+                    IconButton(onClick = { sheet = SessionSheet.Next }) {
+                        Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.next_title))
+                    }
                     IconButton(onClick = { sheet = SessionSheet.Overview }) {
                         Icon(Icons.Rounded.GridView, contentDescription = stringResource(R.string.session_overview))
                     }
@@ -195,11 +199,6 @@ fun SessionScreen(
                             Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.action_more))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.next_title)) },
-                                leadingIcon = { Icon(Icons.Rounded.SwapVert, null) },
-                                onClick = { menuOpen = false; sheet = SessionSheet.Next },
-                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.session_finish)) },
                                 leadingIcon = { Icon(Icons.Rounded.Check, null) },
@@ -350,7 +349,7 @@ fun SessionScreen(
                     leaving = true
                     scope.launch { viewModel.discard(); onFinished(null) }
                 }) {
-                    Text(stringResource(R.string.session_discard))
+                    Text(stringResource(R.string.session_discard), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { sheet = null }) { Text(stringResource(R.string.action_cancel)) } },
@@ -497,8 +496,8 @@ private fun LoggedSetCorrection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.action_edit)) }
-            IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.action_undo)) }
+            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.history_edit_set, index + 1)) }
+            IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.action_delete_set)) }
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),

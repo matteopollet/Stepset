@@ -184,6 +184,10 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (
         supportingContent = { Text(body) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         shapes = ListItemDefaults.segmentedShapes(index, 4),
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        // The switch carries the state; a tinted row would set it apart from its group.
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
     ) { Text(title) }
 }

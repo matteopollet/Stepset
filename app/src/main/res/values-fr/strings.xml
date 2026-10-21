@@ -67,6 +67,7 @@
     <string name="session_set_n_done">Série %1$d faite</string>
     <string name="session_load_unknown">Charge ?</string>
     <string name="session_last_time">La dernière fois · %1$s</string>
+    <string name="session_progression">Progression · %1$s</string>
     <string name="session_target">Objectif · %1$s</string>
     <string name="session_first_time">Première fois sur cet exercice</string>
     <string name="session_up_next">Ensuite</string>
@@ -90,6 +91,7 @@
     <string name="logged_set" tools:ignore="PluralsCandidate">Série %1$d enregistrée</string>
     <string name="logged_reps_hint">Moins ou plus ? Touche les reps faites.</string>
     <string name="logged_set_deleted">Série supprimée</string>
+    <string name="action_delete_set">Supprimer la série</string>
     <string name="delete_set_title">Supprimer cette série ?</string>
 
     <!-- What's next sheet -->

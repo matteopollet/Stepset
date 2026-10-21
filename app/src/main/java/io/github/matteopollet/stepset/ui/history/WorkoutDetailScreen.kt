@@ -241,7 +241,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                 TextButton(onClick = {
                     confirmDelete = false
                     scope.launch { viewModel.delete(); onBack() }
-                }) { Text(stringResource(R.string.action_delete)) }
+                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )

@@ -104,6 +104,14 @@ class RhythmTest {
     }
 
     @Test
+    fun `two sessions are too few to know a cadence`() {
+        val r = rhythm(listOf(daysAgo(30), daysAgo(22)), today)
+        assertFalse(r.cadenceKnown)
+        assertFalse(r.offCadence)
+        assertTrue(rhythm(listOf(daysAgo(6), daysAgo(4), daysAgo(2), daysAgo(0)), today).cadenceKnown)
+    }
+
+    @Test
     fun `training today can never be off cadence`() {
         val dates = listOf(daysAgo(8), daysAgo(6), daysAgo(4), daysAgo(2), daysAgo(0))
         assertFalse(rhythm(dates, today).offCadence)

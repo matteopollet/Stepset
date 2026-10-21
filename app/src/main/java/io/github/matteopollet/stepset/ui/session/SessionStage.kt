@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -63,6 +64,7 @@ import io.github.matteopollet.stepset.R
 import io.github.matteopollet.stepset.data.LastPerformance
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.PastSet
+import io.github.matteopollet.stepset.domain.Progression
 import io.github.matteopollet.stepset.domain.Rest
 import io.github.matteopollet.stepset.domain.RestPhase
 import io.github.matteopollet.stepset.domain.SetType
@@ -194,7 +196,16 @@ private fun TargetView(
         }
         // When the proposed draft already is the suggestion it speaks for itself; otherwise
         // (AMRAP, user override) name the target so the push stays visible.
-        if (suggestion != null && (suggestion.reps != draft.reps || suggestion.loadKg != draft.loadKg)) {
+        val push = suggestion?.takeIf { it.reps == draft.reps && it.loadKg == draft.loadKg }
+            ?.let { progressionLabel(it, last!!.sets.first { s -> s.type != SetType.Warmup.name }.let { s -> PastSet(s.reps, s.loadKg) }, unit) }
+        if (push != null) {
+            Text(
+                stringResource(R.string.session_progression, push),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        } else if (suggestion != null && (suggestion.reps != draft.reps || suggestion.loadKg != draft.loadKg)) {
             val label = suggestion.loadKg?.let { "${loadWithUnit(it, unit)} × ${suggestion.reps}" }
                 ?: "${suggestion.reps} ${stringResource(R.string.reps_short)}"
             Text(
@@ -207,7 +218,7 @@ private fun TargetView(
         Spacer(Modifier.height(24.dp))
         Text(
             text = last?.let { last ->
-                stringResource(R.string.session_last_time, last.sets.joinToString("  ") { setLabel(it.reps, it.loadKg, unit) })
+                stringResource(R.string.session_last_time, last.sets.joinToString(" · ") { setLabel(it.reps, it.loadKg, unit) })
             } ?: stringResource(R.string.session_first_time),
             style = MaterialTheme.typography.bodyLarge,
             color = LocalContentColor.current.copy(alpha = 0.78f),
@@ -215,6 +226,22 @@ private fun TargetView(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/**
+ * What the suggestion asks beyond the last first working set: "+2,5 kg", "−2,5 kg"
+ * or "+1 rep"; null when it simply repeats it.
+ */
+@Composable
+private fun progressionLabel(next: Progression, last: PastSet, unit: WeightUnit): String? {
+    val loadDelta = (next.loadKg ?: 0.0) - (last.loadKg ?: 0.0)
+    val repsDelta = next.reps - last.reps
+    return when {
+        loadDelta > 0.01 -> "+" + loadWithUnit(loadDelta, unit)
+        loadDelta < -0.01 -> "−" + loadWithUnit(-loadDelta, unit)
+        repsDelta > 0 -> pluralStringResource(R.plurals.stats_reps_up, repsDelta, repsDelta)
+        else -> null
     }
 }
 
@@ -370,7 +397,9 @@ private fun RestInstrument(
                 run.needsLoad -> stringResource(R.string.session_load_unknown) + " × "
                 else -> ""
             }
-            val label = "${run.name} · $load${if (run.needsReps) stringResource(R.string.amrap) else draft.reps}"
+            val reps = if (run.needsReps) stringResource(R.string.amrap) else draft.reps.toString()
+            // The header already names the exercise; repeat it only when rest ends on another one.
+            val label = if (rest.exerciseId == run.id) "$load$reps" else "${run.name} · $load$reps"
             Text(
                 stringResource(R.string.session_next_label, label),
                 style = MaterialTheme.typography.titleSmall,

@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -132,9 +133,13 @@ private fun SetCell(text: String, done: Boolean, next: Boolean, onClick: (() -> 
             !done -> BorderStroke(1.dp, colors.outlineVariant)
             else -> null
         },
-        modifier = Modifier.size(width = 76.dp, height = 40.dp),
+        modifier = Modifier.height(40.dp).widthIn(min = 76.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        ) {
             Text(text, style = Numerals.Row, maxLines = 1)
         }
     }

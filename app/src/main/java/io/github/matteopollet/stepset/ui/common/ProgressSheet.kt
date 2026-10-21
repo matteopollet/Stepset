@@ -119,7 +119,7 @@ private fun ResetDialog(points: List<ExerciseBest>, unit: WeightUnit, onPick: (L
         },
         confirmButton = {
             TextButton(onClick = { cutoff?.let(onPick) }, enabled = cutoff != null) {
-                Text(stringResource(R.string.stats_reset_confirm))
+                Text(stringResource(R.string.stats_reset_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

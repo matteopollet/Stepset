@@ -104,6 +104,15 @@ fun nextSessionIndex(sessions: List<SessionPlan>, recentSessionNames: List<Strin
     return runnable.firstOrNull { it > lastIndex } ?: runnable.first()
 }
 
+/**
+ * The program whose next session the home screen proposes: the one the user pinned,
+ * else the one they trained last, else the only one they have. No setup required.
+ */
+fun pickRoutine(pinned: Long?, programIds: List<Long>, recentProgramIds: List<Long?>): Long? =
+    pinned?.takeIf { it in programIds }
+        ?: recentProgramIds.firstOrNull { it != null && it in programIds }
+        ?: programIds.singleOrNull()
+
 @Serializable
 enum class WeightUnit(val kgPerUnit: Double) {
     Kg(1.0),

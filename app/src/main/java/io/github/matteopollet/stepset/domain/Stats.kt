@@ -110,6 +110,8 @@ data class Rhythm(
     val typicalGapDays: Double,
     /** True when the current gap clearly exceeds the user's own cadence. */
     val offCadence: Boolean,
+    /** False while there are too few sessions to know the user's cadence at all. */
+    val cadenceKnown: Boolean,
 )
 
 /**
@@ -132,7 +134,8 @@ fun rhythm(finishedDates: List<LocalDate>, today: LocalDate): Rhythm {
     val daysSince = distinctDays.lastOrNull()?.let { ChronoUnit.DAYS.between(it, today) } ?: -1
     // At least three gaps before calling a drift, and the gap must clearly beat the
     // usual interval (double it, or at least two days past it).
-    val off = gaps.size >= 3 && daysSince > 0 &&
+    val known = gaps.size >= 3
+    val off = known && daysSince > 0 &&
         daysSince.toDouble() > (typical * 2).coerceAtLeast(typical + 2)
 
     return Rhythm(
@@ -141,6 +144,7 @@ fun rhythm(finishedDates: List<LocalDate>, today: LocalDate): Rhythm {
         sessionsPerWeek = finishedDates.size.toDouble() / RHYTHM_WEEKS,
         typicalGapDays = typical,
         offCadence = off,
+        cadenceKnown = known,
     )
 }
 

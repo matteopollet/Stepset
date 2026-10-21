@@ -70,4 +70,13 @@ class ProgramSessionsTest {
         assertEquals(0, nextSessionIndex(withEmpty, listOf("Legs")))
         assertEquals(null, nextSessionIndex(listOf(SessionPlan("Empty", emptyList())), emptyList()))
     }
+
+    @Test
+    fun `the routine is the pinned program, else the last trained, else the only one`() {
+        assertEquals(2L, pickRoutine(pinned = 2, programIds = listOf(1, 2), recentProgramIds = listOf(1L)))
+        assertEquals(1L, pickRoutine(pinned = null, programIds = listOf(1, 2), recentProgramIds = listOf(null, 1L, 2L)))
+        assertEquals(1L, pickRoutine(pinned = 9, programIds = listOf(1, 2), recentProgramIds = listOf(1L)))
+        assertEquals(3L, pickRoutine(pinned = null, programIds = listOf(3), recentProgramIds = emptyList()))
+        assertEquals(null, pickRoutine(pinned = null, programIds = listOf(1, 2), recentProgramIds = listOf(7L)))
+    }
 }

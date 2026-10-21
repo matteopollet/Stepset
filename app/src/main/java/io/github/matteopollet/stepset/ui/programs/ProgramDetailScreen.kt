@@ -263,7 +263,7 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                 TextButton(onClick = {
                     confirmDelete = false
                     scope.launch { viewModel.delete(); onBack() }
-                }) { Text(stringResource(R.string.action_delete)) }
+                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
@@ -304,7 +304,7 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                     val index = confirmDeleteSession
                     confirmDeleteSession = -1
                     scope.launch { viewModel.deleteSession(index) }
-                }) { Text(stringResource(R.string.action_delete)) }
+                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDeleteSession = -1 }) { Text(stringResource(R.string.action_cancel)) } },
         )
