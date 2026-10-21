@@ -9,6 +9,7 @@ import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.nextSessionIndex
+import io.github.matteopollet.stepset.domain.RecentProgram
 import io.github.matteopollet.stepset.domain.pickRoutine
 import io.github.matteopollet.stepset.domain.withAddedSession
 import io.github.matteopollet.stepset.domain.withCopiedSession
@@ -51,7 +52,11 @@ class ProgramsViewModel(
         workouts.history,
         controller.active,
     ) { list, prefs, history, active ->
-        val routineId = pickRoutine(prefs.routineProgramId, list.orEmpty().map { it.id }, history.map { it.programId })
+        val routineId = pickRoutine(
+            prefs.routineProgramId,
+            list.orEmpty().associate { it.id to it.program.name },
+            history.map { RecentProgram(it.programId, it.programName) },
+        )
         val routine = list?.firstOrNull { it.id == routineId }?.takeIf { active == null }
         val next = routine?.let { stored ->
             // Where the pointer is: own workouts when they exist, any matching name otherwise

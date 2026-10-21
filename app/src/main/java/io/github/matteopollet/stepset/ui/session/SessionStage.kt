@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -490,7 +491,15 @@ fun AllDoneStage(empty: Boolean, onAddExercise: () -> Unit, modifier: Modifier =
                 textAlign = TextAlign.Center,
             )
             if (!empty) {
-                FilledTonalButton(onClick = onAddExercise, modifier = Modifier.padding(top = 24.dp)) {
+                // Tertiary on its own container, so the action belongs to the "phase ends" stage.
+                FilledTonalButton(
+                    onClick = onAddExercise,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                    ),
+                    modifier = Modifier.padding(top = 24.dp),
+                ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.next_add_exercise))

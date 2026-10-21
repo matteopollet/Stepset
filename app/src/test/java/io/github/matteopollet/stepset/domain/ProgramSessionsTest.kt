@@ -73,10 +73,14 @@ class ProgramSessionsTest {
 
     @Test
     fun `the routine is the pinned program, else the last trained, else the only one`() {
-        assertEquals(2L, pickRoutine(pinned = 2, programIds = listOf(1, 2), recentProgramIds = listOf(1L)))
-        assertEquals(1L, pickRoutine(pinned = null, programIds = listOf(1, 2), recentProgramIds = listOf(null, 1L, 2L)))
-        assertEquals(1L, pickRoutine(pinned = 9, programIds = listOf(1, 2), recentProgramIds = listOf(1L)))
-        assertEquals(3L, pickRoutine(pinned = null, programIds = listOf(3), recentProgramIds = emptyList()))
-        assertEquals(null, pickRoutine(pinned = null, programIds = listOf(1, 2), recentProgramIds = listOf(7L)))
+        val programs = mapOf(1L to "PPL", 2L to "Full body")
+        fun r(id: Long?, name: String? = null) = RecentProgram(id, name)
+        assertEquals(2L, pickRoutine(pinned = 2, programs = programs, recent = listOf(r(1))))
+        assertEquals(1L, pickRoutine(pinned = null, programs = programs, recent = listOf(r(null), r(1), r(2))))
+        assertEquals(1L, pickRoutine(pinned = 9, programs = programs, recent = listOf(r(1))))
+        assertEquals(3L, pickRoutine(pinned = null, programs = mapOf(3L to "Solo"), recent = emptyList()))
+        assertEquals(null, pickRoutine(pinned = null, programs = programs, recent = listOf(r(7))))
+        // A restored workout knows only the program's name.
+        assertEquals(2L, pickRoutine(pinned = null, programs = programs, recent = listOf(r(null, "full body "))))
     }
 }

@@ -104,14 +104,22 @@ fun nextSessionIndex(sessions: List<SessionPlan>, recentSessionNames: List<Strin
     return runnable.firstOrNull { it > lastIndex } ?: runnable.first()
 }
 
+/** A finished workout as far as routine picking cares: the program it came from. */
+data class RecentProgram(val id: Long?, val name: String?)
+
 /**
  * The program whose next session the home screen proposes: the one the user pinned,
  * else the one they trained last, else the only one they have. No setup required.
+ * Restored or imported workouts carry only the program's name, so the name matches too.
  */
-fun pickRoutine(pinned: Long?, programIds: List<Long>, recentProgramIds: List<Long?>): Long? =
-    pinned?.takeIf { it in programIds }
-        ?: recentProgramIds.firstOrNull { it != null && it in programIds }
-        ?: programIds.singleOrNull()
+fun pickRoutine(pinned: Long?, programs: Map<Long, String>, recent: List<RecentProgram>): Long? {
+    val byName = programs.entries.associate { (id, name) -> name.trim().lowercase() to id }
+    return pinned?.takeIf { it in programs }
+        ?: recent.firstNotNullOfOrNull { workout ->
+            workout.id?.takeIf { it in programs } ?: workout.name?.let { byName[it.trim().lowercase()] }
+        }
+        ?: programs.keys.singleOrNull()
+}
 
 @Serializable
 enum class WeightUnit(val kgPerUnit: Double) {
