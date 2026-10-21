@@ -52,7 +52,7 @@ class WorkoutExportTest {
         repeat(4) { state = state.completeSet(1_000L * (it + 1)) }
         val last = state.exercise(1)!!.logged.last()
         state = state.editSet(1, last.id, reps = 9)
-        state = state.finish(60L * 60 * 1000)
+        state = state.finish(10L * 60 * 1000)
 
         val doc = export(state, WeightUnit.Kg)
         assertEquals("stepset.workout", doc["format"]!!.jsonPrimitive.content)
@@ -60,7 +60,7 @@ class WorkoutExportTest {
         assertEquals("Push", doc["name"]!!.jsonPrimitive.content)
         assertEquals("PPL", doc["program"]!!.jsonPrimitive.content)
         assertEquals("kg", doc["unit"]!!.jsonPrimitive.content)
-        assertEquals(3600, doc["duration"]!!.jsonPrimitive.int)
+        assertEquals(600, doc["duration"]!!.jsonPrimitive.int)
         assertEquals(2320.0, doc["volume"]!!.jsonPrimitive.content.toDouble(), 0.0)
 
         val bench = doc["exercises"]!!.jsonArray[0].jsonObject

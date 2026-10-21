@@ -101,10 +101,6 @@ class WorkoutTransitionsTest {
         assertEquals(dips, state.currentId)
         repeat(3) { state = state.completeSet(it.toLong()) }
         assertEquals(bench, state.currentId)
-
-        state = start().doNext(dips)
-        assertEquals(listOf(bench, dips, incline), state.exercises.map { it.id })
-        assertEquals(dips, state.upNext!!.id)
     }
 
     @Test

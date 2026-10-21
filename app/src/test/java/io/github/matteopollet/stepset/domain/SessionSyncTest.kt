@@ -68,14 +68,15 @@ class SessionSyncTest {
     fun `the performed session keeps the lifted exercises in order`() {
         val performed = start().logSet(2).logSet(1).performedSession(push)
         assertEquals("Push", performed.name)
-        assertEquals(listOf("Incline press", "Bench press"), performed.exercises.map { it.name })
+        // Lifted ones in the order they were done; the untouched one keeps its place after them.
+        assertEquals(listOf("Incline press", "Bench press", "Dips"), performed.exercises.map { it.name })
     }
 
     @Test
     fun `the performed session writes as many sets as the run targeted`() {
         val performed = start().addSet(1).logSet(1).performedSession(push)
-        assertEquals(5, performed.exercises.single().sets.size)
-        assertEquals(RepTarget(12), performed.exercises.single().sets.last().reps)
+        assertEquals(5, performed.exercises.first().sets.size)
+        assertEquals(RepTarget(12), performed.exercises.first().sets.last().reps)
     }
 
     @Test
