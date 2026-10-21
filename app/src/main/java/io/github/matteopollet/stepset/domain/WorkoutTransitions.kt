@@ -191,7 +191,17 @@ fun WorkoutState.skipRest(): WorkoutState = copy(rest = null)
 fun WorkoutState.adjustRest(deltaSeconds: Int): WorkoutState =
     copy(rest = rest?.let { it.copy(durationSeconds = (it.durationSeconds + deltaSeconds).coerceAtLeast(0)) })
 
-fun WorkoutState.finish(nowMs: Long): WorkoutState = copy(finishedAtMs = nowMs, rest = null)
+/**
+ * Freezes the workout. A session finished long after its last set was forgotten, not
+ * trained: it ends [FORGOTTEN_AFTER_MS] after that set so durations and stats stay true.
+ */
+fun WorkoutState.finish(nowMs: Long): WorkoutState {
+    val lastSet = loggedSets.maxOfOrNull { it.completedAtMs }
+    val end = if (lastSet != null) minOf(nowMs, lastSet + FORGOTTEN_AFTER_MS) else nowMs
+    return copy(finishedAtMs = end, rest = null)
+}
+
+const val FORGOTTEN_AFTER_MS = 15 * 60_000L
 
 private fun WorkoutState.nextId(): Long = maxOf(lastId, exercises.maxOfOrNull { it.id } ?: 0) + 1
 

@@ -177,7 +177,9 @@ private fun PasteStep(ui: ImportUi, viewModel: ImportViewModel, onBack: () -> Un
                     scope.launch {
                         clipboard.getClipEntry()?.clipData?.let { clip ->
                             val text = (0 until clip.itemCount).joinToString("\n") { clip.getItemAt(it).coerceToText(context) }
+                            // Like a shared or opened file: pasting goes straight to the review.
                             viewModel.setText(text)
+                            viewModel.read()
                         }
                     }
                 }) {

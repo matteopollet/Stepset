@@ -205,4 +205,11 @@ class WorkoutTransitionsTest {
         assertEquals(500.0, state.volumeKg, 0.0)
         assertFalse(state.loggedSets.isEmpty())
     }
+
+    @Test
+    fun `a forgotten session ends shortly after its last set`() {
+        val logged = start().completeSet(nowMs = 60_000)
+        assertEquals(120_000L, logged.finish(nowMs = 120_000).finishedAtMs)
+        assertEquals(60_000 + FORGOTTEN_AFTER_MS, logged.finish(nowMs = 9 * 3_600_000L).finishedAtMs)
+    }
 }
