@@ -376,8 +376,11 @@ Inside them, charts are drawn by hand, never with a chart library: the week stri
 ### Empty state
 A 144dp Cookie9Sided badge in primary-container holding a 56dp icon, then headlineSmall title, bodyLarge body in on-surface-variant, and the actions that fill the screen. On Programs the actions are ranked: training first (filled "Commencer une séance libre"), then a tonal "Ajouter un programme", then a text button for the example program.
 
+### Programs home
+Two groups, in reading order. **Train now:** the next-session card (primary-container, 40dp, filled "Démarrer") and, 8dp under it, a full-width 56dp tonal "▶ Commencer une séance libre": both start actions share the play icon. **Library:** after a 16dp break, a "Mes programmes" section header over one segmented list whose items carry only the program name (titleMedium) and its sessions on one line; no chevrons, no status icons. The extended FAB "+ Ajouter un programme" is the screen's only "+".
+
 ### Create row
-Every action that brings something new into being uses one component, `CreateRow`: full width, 20dp corners, transparent with a 1dp outline-variant border (the pending-cell language: not there yet), a leading icon, titleMedium label and an optional bodyMedium line. It carries "Séance libre" on Programs, "Créer à la main" on Ajouter un programme, "Ajouter une séance" in the program review, and "Ajouter un exercice" at the end of the Overview sheet.
+Every action that brings something new into being uses one component, `CreateRow`: full width, 20dp corners, transparent with a 1dp outline-variant border (the pending-cell language: not there yet), a leading icon, titleMedium label and an optional bodyMedium line. It carries "Créer à la main" on Ajouter un programme, "Ajouter une séance" in the program review, and "Ajouter un exercice" at the end of the Overview sheet.
 
 ### Name suggestions
 Dialogs that ask for an exercise name show the exercises already lifted that match the typed text as `SuggestionChip`s in a `FlowRow` (at most six), so a tap reuses the exact spelling the history and the progression suggestions know.

@@ -47,7 +47,6 @@
     <!-- Programs -->
     <string name="free_session">Free session</string>
     <string name="free_session_start">Start a free session</string>
-    <string name="free_session_body">Add exercises as you go</string>
     <string name="empty_session_title">Add your first exercise</string>
     <string name="empty_session_body">A name is enough: Stepset finds your last time and suggests what comes next.</string>
     <string name="save_free_title">Keep this session?</string>
@@ -59,6 +58,7 @@
     <string name="create_by_hand_body">Name your session, add your exercises</string>
     <string name="new_program_name">My program</string>
     <string name="new_session_name">Session %1$s</string>
+    <string name="programs_mine">My programs</string>
     <string name="programs_empty_title">Ready when you are</string>
     <string name="programs_empty_body">Start a free session and add exercises as you go, or add your program: by hand, from your AI or from your coach.</string>
     <string name="action_import">Add a program</string>
@@ -67,7 +67,6 @@
     <string name="next_session_label">Next up</string>
     <string name="routine_set">Set as routine</string>
     <string name="routine_unset">Stop using as routine</string>
-    <string name="routine_current">Current routine</string>
     <string name="action_export">Export JSON</string>
     <string name="action_delete_program">Delete program</string>
     <string name="delete_program_title">Delete %1$s?</string>

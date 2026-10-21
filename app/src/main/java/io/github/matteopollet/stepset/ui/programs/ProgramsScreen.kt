@@ -1,5 +1,8 @@
 package io.github.matteopollet.stepset.ui.programs
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.matteopollet.stepset.ui.common.SectionHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -40,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
-import io.github.matteopollet.stepset.ui.common.CreateRow
 import io.github.matteopollet.stepset.ui.common.EmptyState
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
 import io.github.matteopollet.stepset.ui.common.rememberSessionStarter
@@ -124,47 +124,30 @@ fun ProgramsScreen(onOpenProgram: (Long) -> Unit, onImport: () -> Unit, onStarte
                 ui.next?.let { next ->
                     item(key = "next") { NextSessionCard(next, onStart = { requestStart(next) }, onOpen = { onOpenProgram(next.programId) }) }
                 }
+                // "Train now" group: the free session sits right under the next one, a start action
+                // like it, so both read as one group before the library below.
                 item(key = "free") {
-                    CreateRow(
-                        Icons.Rounded.Add,
-                        stringResource(R.string.free_session),
-                        Modifier.padding(top = if (ui.next != null) 4.dp else 0.dp, bottom = 12.dp),
-                        body = stringResource(R.string.free_session_body),
+                    FilledTonalButton(
                         onClick = { requestFree(Unit) },
-                    )
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().padding(top = if (ui.next != null) 8.dp else 0.dp).height(56.dp),
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        Text(stringResource(R.string.free_session_start), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
+                item(key = "library") { SectionHeader(stringResource(R.string.programs_mine), Modifier.padding(top = 16.dp)) }
                 itemsIndexed(programs, key = { _, it -> it.id }) { index, stored ->
                     val program = stored.program
-                    val exercises = program.sessions.sumOf { it.exercises.size }
                     ListItem(
                         onClick = { onOpenProgram(stored.id) },
                         supportingContent = {
-                            Column {
-                                Text(program.sessions.joinToString(" · ") { it.name })
-                                Text(
-                                    pluralStringResource(R.plurals.sessions_count, program.sessions.size, program.sessions.size) +
-                                        " · " + pluralStringResource(R.plurals.exercises_count, exercises, exercises),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        },
-                        trailingContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (stored.id == ui.routineId) {
-                                    Icon(
-                                        Icons.Rounded.Autorenew,
-                                        contentDescription = stringResource(R.string.routine_current),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(end = 8.dp),
-                                    )
-                                }
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-                            }
+                            Text(program.sessions.joinToString(" · ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
                         shapes = ListItemDefaults.segmentedShapes(index, programs.size),
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     ) {
-                        Text(program.name, style = MaterialTheme.typography.titleLarge)
+                        Text(program.name, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
