@@ -132,4 +132,9 @@ class RhythmTest {
         assertNull(outcomeOf(ExercisePoint(3, 77.5, 12), earlier))
         assertNull(outcomeOf(ExercisePoint(3, 60.0, 5), emptyList()))
     }
+
+    @Test
+    fun `a workout dated after today reads as today`() {
+        assertEquals(0, rhythm(listOf(today.plusDays(1)), today).daysSinceLast)
+    }
 }

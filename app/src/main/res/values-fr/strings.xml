@@ -261,6 +261,13 @@
     <string name="stats_empty_title">Rien à mesurer pour l\'instant</string>
     <string name="stats_empty_body">Termine quelques séances : ton rythme, tes charges et ce qui stagne apparaissent ici.</string>
     <string name="stats_rhythm">Rythme</string>
+    <string name="stats_this_week">Cette semaine</string>
+    <string name="stats_week_of">Semaine du %1$s</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">il y a %1$d semaine</item>
+        <item quantity="many">il y a %1$d semaines</item>
+        <item quantity="other">il y a %1$d semaines</item>
+    </plurals>
     <string name="stats_on_pace">Dans ta cadence</string>
     <string name="stats_off_pace">En dessous de ta cadence</string>
     <string name="stats_usual_gap">D\'habitude une séance tous les ~%1$d j</string>
@@ -294,7 +301,6 @@
         <item quantity="many">%1$d séances sans record</item>
         <item quantity="other">%1$d séances sans record</item>
     </plurals>
-    <string name="stats_strip_desc">Séances par semaine sur les 12 dernières semaines</string>
 
     <!-- Settings -->
     <string name="settings_units">Unités</string>

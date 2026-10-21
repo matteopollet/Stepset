@@ -1,5 +1,6 @@
 package io.github.matteopollet.stepset.data
 
+import io.github.matteopollet.stepset.domain.ExercisePoint
 import io.github.matteopollet.stepset.data.db.DatedSet
 import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.data.db.PerformedSetEntity
@@ -136,7 +137,9 @@ class WorkoutRepository(
         return dao.lastSetsFor(key).takeIf { it.isNotEmpty() }?.let { LastPerformance(key, it) }
     }
 
-    fun progress(exerciseName: String): Flow<List<ExerciseBest>> = dao.observeProgress(exerciseKey(exerciseName))
+    /** The best real set of each workout for one exercise — one set's load and reps, never two sets mixed. */
+    fun progress(exerciseName: String): Flow<List<ExerciseBest>> = dao.observeWorkingSets(exerciseKey(exerciseName))
+        .map { sets -> sessionBests(sets).map { ExerciseBest(it.finishedAtMs, it.loadKg, it.reps) } }
 
     /** Forgets an exercise's sets from workouts finished before [beforeMs] — see [WorkoutDao.dropSetsBefore]. */
     suspend fun resetExerciseBefore(exerciseName: String, beforeMs: Long) =
@@ -169,3 +172,12 @@ class WorkoutRepository(
 
     private fun WorkoutEntity.toActive() = ActiveWorkout(id, programId, decodeState())
 }
+
+/** Best working set per session, oldest first — the heaviest set, reps breaking ties. */
+internal fun sessionBests(sets: List<DatedSet>): List<ExercisePoint> = sets
+    .groupBy { it.finishedAtMs }
+    .map { (at, sessionSets) ->
+        sessionSets.maxWith(compareBy({ it.loadKg ?: 0.0 }, { it.reps }))
+            .let { ExercisePoint(at, it.loadKg, it.reps) }
+    }
+    .sortedBy { it.finishedAtMs }

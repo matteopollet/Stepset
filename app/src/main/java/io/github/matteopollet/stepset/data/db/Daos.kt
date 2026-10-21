@@ -121,16 +121,17 @@ interface WorkoutDao {
     )
     suspend fun lastSetsFor(key: String): List<PerformedSetEntity>
 
-    /** Best working set per finished workout for one exercise, oldest first. */
+    /** Every working set of one exercise across finished workouts, oldest first. */
     @Query(
         """
-        SELECT w.finishedAtMs AS finishedAtMs, MAX(s.loadKg) AS bestLoadKg, MAX(s.reps) AS bestReps
+        SELECT s.exerciseKey AS exerciseKey, s.exerciseName AS exerciseName,
+               s.reps AS reps, s.loadKg AS loadKg, w.finishedAtMs AS finishedAtMs
         FROM performed_sets s JOIN workouts w ON w.id = s.workoutId
         WHERE s.exerciseKey = :key AND s.type != 'Warmup' AND w.finishedAtMs IS NOT NULL
-        GROUP BY w.id ORDER BY w.finishedAtMs
+        ORDER BY w.finishedAtMs
         """,
     )
-    fun observeProgress(key: String): Flow<List<ExerciseBest>>
+    fun observeWorkingSets(key: String): Flow<List<DatedSet>>
 
     /** Every working set of every finished workout, oldest first — grouped per exercise by the stats screen. */
     @Query(

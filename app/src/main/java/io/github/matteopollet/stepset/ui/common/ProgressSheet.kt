@@ -1,5 +1,15 @@
 package io.github.matteopollet.stepset.ui.common
 
+import io.github.matteopollet.stepset.ui.theme.Numerals
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -52,12 +62,12 @@ fun ExerciseProgressSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.history_progress, name), style = MaterialTheme.typography.headlineSmall)
-            ProgressChart(points, Modifier.fillMaxWidth().height(180.dp).padding(vertical = 16.dp))
+            ProgressChart(points, unit, Modifier.fillMaxWidth().padding(vertical = 16.dp))
             val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             points.takeLast(6).reversed().forEach { point ->
                 Text(
                     formatter.format(Instant.ofEpochMilli(point.finishedAtMs).atZone(ZoneId.systemDefault())) +
-                        "  ·  " + loadWithUnit(point.bestLoadKg, unit) + " · " + point.bestReps + " " + stringResource(R.string.reps_short),
+                        "  ·  " + loadWithUnit(point.bestLoadKg, unit) + " × " + point.bestReps,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
@@ -144,27 +154,74 @@ private fun ResetChoice(selected: Boolean, title: String, subtitle: String?, onC
     }
 }
 
+/**
+ * The best real set of each workout, as a line of loads (reps for bodyweight work). Tap or
+ * slide to read a session: its date and set sit above the line, the latest by default, and
+ * the axis names the lightest and heaviest loads and the first and last dates.
+ */
 @Composable
-fun ProgressChart(points: List<ExerciseBest>, modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.primary
-    val grid = MaterialTheme.colorScheme.outlineVariant
-    val values = points.map { it.bestLoadKg ?: it.bestReps.toDouble() }
-    Canvas(modifier) {
-        repeat(3) { i ->
-            val y = size.height * i / 2f
-            drawLine(grid, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+fun ProgressChart(points: List<ExerciseBest>, unit: WeightUnit, modifier: Modifier = Modifier) {
+    if (points.isEmpty()) return
+    val colors = MaterialTheme.colorScheme
+    val byLoad = points.any { it.bestLoadKg != null }
+    val values = points.map { if (byLoad) it.bestLoadKg ?: 0.0 else it.bestReps.toDouble() }
+    var selected by rememberSaveable(points.size) { mutableIntStateOf(points.lastIndex) }
+    val haptics = LocalHapticFeedback.current
+    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+    val zone = ZoneId.systemDefault()
+    fun date(point: ExerciseBest) = dates.format(Instant.ofEpochMilli(point.finishedAtMs).atZone(zone))
+    val top = if (byLoad) loadWithUnit(values.max(), unit) else values.max().toInt().toString()
+    val bottom = if (byLoad) loadWithUnit(values.min(), unit) else values.min().toInt().toString()
+    val point = points[selected.coerceIn(points.indices)]
+
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(date(point), style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Text(loadWithUnit(point.bestLoadKg, unit) + " × " + point.bestReps, style = Numerals.Chip)
         }
-        if (values.isEmpty()) return@Canvas
-        val min = values.min()
-        val max = values.max()
-        val range = (max - min).takeIf { it > 0 } ?: 1.0
-        fun point(i: Int) = Offset(
-            x = if (values.size == 1) size.width / 2 else size.width * i / (values.size - 1),
-            y = (size.height * (1 - (values[i] - min) / range)).toFloat().coerceIn(6.dp.toPx(), size.height - 6.dp.toPx()),
-        )
-        for (i in 1 until values.size) {
-            drawLine(line, point(i - 1), point(i), 3.dp.toPx(), StrokeCap.Round)
+        Row(Modifier.fillMaxWidth().height(160.dp).padding(top = 12.dp)) {
+            Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(top, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text(bottom, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Canvas(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(start = 12.dp)
+                    .scrub(points.size, points = true) { index ->
+                        if (index != selected) {
+                            selected = index
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        }
+                    }
+                    .semantics { contentDescription = points.joinToString { date(it) + " " + setLabel(it.bestReps, it.bestLoadKg, unit) } },
+            ) {
+                val inset = 10.dp.toPx() // room for the read dot and its ring
+                repeat(3) { i ->
+                    val y = inset + (size.height - 2 * inset) * i / 2f
+                    drawLine(colors.outlineVariant, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                }
+                val min = values.min()
+                val range = (values.max() - min).takeIf { it > 0 } ?: 1.0
+                fun at(i: Int) = Offset(
+                    x = if (values.size == 1) size.width / 2 else inset + (size.width - 2 * inset) * i / (values.size - 1),
+                    y = (inset + (size.height - 2 * inset) * (1 - (values[i] - min) / range)).toFloat(),
+                )
+                val guide = at(selected.coerceIn(values.indices))
+                drawLine(colors.outline, Offset(guide.x, 0f), Offset(guide.x, size.height), 1.dp.toPx())
+                for (i in 1 until values.size) drawLine(colors.primary, at(i - 1), at(i), 3.dp.toPx(), StrokeCap.Round)
+                values.indices.forEach { i -> drawCircle(colors.primary, 4.dp.toPx(), at(i)) }
+                // The read session: a larger dot with a surface ring, so it lifts off the line.
+                drawCircle(colors.surface, 9.dp.toPx(), guide)
+                drawCircle(colors.primary, 7.dp.toPx(), guide)
+            }
         }
-        values.indices.forEach { i -> drawCircle(line, 5.dp.toPx(), point(i)) }
+        Row(Modifier.padding(start = 0.dp, top = 6.dp)) {
+            Text(date(points.first()), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            if (points.size > 1) Text(date(points.last()), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
     }
 }

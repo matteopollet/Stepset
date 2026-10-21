@@ -150,7 +150,8 @@ fun rhythm(finishedDates: List<LocalDate>, today: LocalDate): Rhythm {
     val distinctDays = finishedDates.distinct().sorted()
     val gaps = distinctDays.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b) }
     val typical = if (gaps.isEmpty()) 0.0 else median(gaps.map { it.toDouble() })
-    val daysSince = distinctDays.lastOrNull()?.let { ChronoUnit.DAYS.between(it, today) } ?: -1
+    // A workout dated after today (clock change, import) counts as today, never as "-1 day".
+    val daysSince = distinctDays.lastOrNull()?.let { ChronoUnit.DAYS.between(it, today).coerceAtLeast(0) } ?: -1
     // At least three gaps before calling a drift, and the gap must clearly beat the
     // usual interval (double it, or at least two days past it).
     val known = gaps.size >= 3

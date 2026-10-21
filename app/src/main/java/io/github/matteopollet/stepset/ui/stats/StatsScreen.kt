@@ -1,5 +1,22 @@
 package io.github.matteopollet.stepset.ui.stats
 
+import io.github.matteopollet.stepset.ui.common.scrub
+import java.time.format.DateTimeFormatter
+import java.time.LocalDate
+import java.time.DayOfWeek
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -151,6 +168,7 @@ private fun RhythmInstrument(rhythm: Rhythm) {
                 weeks = rhythm.weeks,
                 accent = accent,
                 empty = onContainer.copy(alpha = 0.16f),
+                onContainer = onContainer,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             )
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.Bottom) {
@@ -198,27 +216,84 @@ private fun RhythmInstrument(rhythm: Rhythm) {
     }
 }
 
-/** One capsule bar per week; height grows with the session count, empty weeks stay stubs. */
+/**
+ * Sessions per week over the last weeks, one capsule each: height follows the count, empty
+ * weeks stay stubs. Tap or slide to read a week; the current one is read by default, so the
+ * strip always says what it shows. Axis ends name the window.
+ */
 @Composable
-private fun WeekStrip(weeks: List<Int>, accent: Color, empty: Color, modifier: Modifier = Modifier) {
-    val desc = stringResource(R.string.stats_strip_desc)
-    Canvas(modifier.height(48.dp).semantics { contentDescription = desc }) {
-        val gap = 6.dp.toPx()
-        val count = weeks.size.coerceAtLeast(1)
-        val cellWidth = (size.width - gap * (count - 1)) / count
-        val max = weeks.maxOrNull()?.coerceAtLeast(1) ?: 1
-        weeks.forEachIndexed { index, sessions ->
-            val height = if (sessions == 0) {
-                size.height * 0.12f
-            } else {
-                size.height * (0.3f + 0.7f * sessions / max)
+private fun WeekStrip(weeks: List<Int>, accent: Color, empty: Color, onContainer: Color, modifier: Modifier = Modifier) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dayFormat = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale) }
+    val thisWeek = remember { LocalDate.now().with(DayOfWeek.MONDAY) }
+    val labels = weeks.indices.map { i ->
+        if (i == weeks.lastIndex) {
+            stringResource(R.string.stats_this_week)
+        } else {
+            stringResource(R.string.stats_week_of, dayFormat.format(thisWeek.minusWeeks((weeks.lastIndex - i).toLong())))
+        }
+    }
+    var selected by rememberSaveable(weeks.size) { mutableIntStateOf(weeks.lastIndex) }
+    val haptics = LocalHapticFeedback.current
+    val max = weeks.maxOrNull()?.coerceAtLeast(1) ?: 1
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(labels.getOrElse(selected) { "" }, style = MaterialTheme.typography.titleSmall, color = onContainer)
+            Spacer(Modifier.weight(1f))
+            val count = weeks.getOrElse(selected) { 0 }
+            Text(pluralStringResource(R.plurals.sessions_count, count, count), style = Numerals.Row, color = onContainer)
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
+                .height(56.dp)
+                .scrub(weeks.size) { index ->
+                    if (index != selected) {
+                        selected = index
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                    }
+                },
+        ) {
+            weeks.forEachIndexed { index, sessions ->
+                val isSelected = index == selected
+                // The read week stands out; the others step back without disappearing.
+                val color by animateColorAsState(
+                    when {
+                        isSelected -> accent
+                        sessions == 0 -> empty
+                        else -> accent.copy(alpha = 0.45f)
+                    },
+                    tween(150),
+                    label = "week",
+                )
+                val description = labels[index] + " · " + pluralStringResource(R.plurals.sessions_count, sessions, sessions)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(if (sessions == 0) 0.12f else 0.3f + 0.7f * sessions / max)
+                        .background(color, RoundedCornerShape(50))
+                        .semantics {
+                            contentDescription = description
+                            this.selected = isSelected
+                            onClick { selected = index; true }
+                        },
+                )
             }
-            drawRoundRect(
-                color = if (sessions == 0) empty else accent,
-                topLeft = Offset(index * (cellWidth + gap), size.height - height),
-                size = Size(cellWidth, height),
-                cornerRadius = CornerRadius(cellWidth / 2),
+        }
+        Row(Modifier.padding(top = 6.dp)) {
+            Text(
+                pluralStringResource(R.plurals.stats_weeks_ago, weeks.lastIndex, weeks.lastIndex),
+                style = MaterialTheme.typography.bodySmall,
+                color = onContainer.copy(alpha = 0.78f),
             )
+            Spacer(Modifier.weight(1f))
+            // Named above already when the current week is the one being read.
+            if (selected != weeks.lastIndex) {
+                Text(stringResource(R.string.stats_this_week), style = MaterialTheme.typography.bodySmall, color = onContainer.copy(alpha = 0.78f))
+            }
         }
     }
 }

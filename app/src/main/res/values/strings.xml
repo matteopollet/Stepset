@@ -255,6 +255,12 @@
     <string name="stats_empty_title">Nothing to measure yet</string>
     <string name="stats_empty_body">Finish a few workouts and your pace, your lifts and what is stalling show up here.</string>
     <string name="stats_rhythm">Rhythm</string>
+    <string name="stats_this_week">This week</string>
+    <string name="stats_week_of">Week of %1$s</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
     <string name="stats_on_pace">On your usual pace</string>
     <string name="stats_off_pace">Slower than usual</string>
     <string name="stats_usual_gap">Usually a workout every ~%1$d days</string>
@@ -284,7 +290,6 @@
         <item quantity="one">%1$d workout without a record</item>
         <item quantity="other">%1$d workouts without a record</item>
     </plurals>
-    <string name="stats_strip_desc">Workouts per week over the last 12 weeks</string>
 
     <!-- Settings -->
     <string name="settings_units">Units</string>

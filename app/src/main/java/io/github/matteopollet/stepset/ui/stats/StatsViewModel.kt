@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.WorkoutRepository
+import io.github.matteopollet.stepset.data.sessionBests
 import io.github.matteopollet.stepset.data.db.DatedSet
 import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.domain.ExercisePoint
@@ -72,12 +73,3 @@ class StatsViewModel(
         viewModelScope.launch { workouts.resetExerciseBefore(name, beforeMs) }
     }
 }
-
-/** Best working set per session, oldest first — the heaviest set, reps breaking ties. */
-internal fun sessionBests(sets: List<DatedSet>): List<ExercisePoint> = sets
-    .groupBy { it.finishedAtMs }
-    .map { (at, sessionSets) ->
-        sessionSets.maxWith(compareBy({ it.loadKg ?: 0.0 }, { it.reps }))
-            .let { ExercisePoint(at, it.loadKg, it.reps) }
-    }
-    .sortedBy { it.finishedAtMs }

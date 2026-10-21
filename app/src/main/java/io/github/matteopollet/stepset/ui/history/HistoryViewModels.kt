@@ -13,7 +13,7 @@ import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.exerciseKey
 import io.github.matteopollet.stepset.domain.outcomeOf
-import io.github.matteopollet.stepset.ui.stats.sessionBests
+import io.github.matteopollet.stepset.data.sessionBests
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.addLoggedSet
 import io.github.matteopollet.stepset.domain.deleteSet
