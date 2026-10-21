@@ -337,7 +337,7 @@ Motion follows `MotionScheme.expressive()` for Material components. Custom durat
 ### Cards / Containers
 - **Stage:** `Surface` with 40dp corners; primary-container while lifting, surface-container while resting (animated), tertiary-container when all is done.
 - **Tappable value:** 24dp-corner surface at content color 8% alpha, opens the numpad.
-- **Caption with terms:** the line under the target ("10–12 reps · RIR 2") ends with an 18dp outlined info icon; a tap opens a dialog that explains, in one plain sentence each, only the terms shown for that set.
+- **Terms on the plan line:** the header's plan summary ("3 × 8–10 · 30 kg · RIR 2"), on screen through lift and rest, ends with an 18dp outlined help icon (a question mark, distinct from the exercise-info "i") when it holds jargon; a tap opens a dialog that explains, in one plain sentence each, only the terms this exercise uses.
 - **Empty stage:** a free session before its first exercise shows the stage in primary-container (ready to act) with "Ajoute ton premier exercice", and the 96dp primary button becomes "+ Ajouter un exercice". When every exercise is done the stage turns tertiary-container and carries a tonal "+ Ajouter un exercice".
 - **Progression line:** under the target, in primary titleMedium, "Progression · +2,5 kg" or "+1 rep" when the proposed set pushes past last time; "Objectif · …" when the user moved off the suggestion.
 - **Outcome badge:** in the workout detail, beside an exercise name: "Record" on primary with a trophy icon, or the gain over last time ("+2,5 kg", "+1 rep") on secondary-container; 8dp corners, labelLarge. A primary summary line ("1 record · 2 en progrès") sits under the workout totals.

@@ -1,5 +1,10 @@
 package io.github.matteopollet.stepset.ui.session
 
+import io.github.matteopollet.stepset.ui.common.setName
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -466,7 +471,17 @@ private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () ->
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+        // The plan line stays on screen through lift and rest, so the jargon explains itself here, on tap.
+        val termsPlan = run.planned.firstOrNull { it.type != SetType.Warmup } ?: run.nextPlan
+        val hasTerms = termsPlan.rir != null || termsPlan.rpe != null || termsPlan.reps?.let { it.isRange || it.amrap } == true
+        var explain by remember { mutableStateOf(false) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .then(if (hasTerms) Modifier.clickable(onClickLabel = stringResource(R.string.terms_title)) { explain = true } else Modifier),
+        ) {
             Text(
                 when {
                     warmingUp -> stringResource(R.string.set_type_warmup)
@@ -482,7 +497,19 @@ private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () ->
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            if (hasTerms) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.HelpOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                )
+            }
+        }
+        if (explain) {
+            TermsDialog(run, termsPlan, bodyweight = run.nextDraft.loadKg == null && !run.needsLoad, onDismiss = { explain = false })
         }
         run.replacedName?.let {
             Text(
@@ -537,7 +564,7 @@ private fun LoggedSetCorrection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.history_edit_set, index + 1)) }
+            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.action_edit) + " · " + setName(run, set)) }
             IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.action_delete_set)) }
         }
         Row(

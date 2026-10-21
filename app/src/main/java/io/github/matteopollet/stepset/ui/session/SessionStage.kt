@@ -2,9 +2,6 @@ package io.github.matteopollet.stepset.ui.session
 
 import io.github.matteopollet.stepset.domain.SetPlan
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -196,20 +193,11 @@ private fun TargetView(
             plan.rpe?.let { add(stringResource(R.string.rpe_value, it.toString())) }
         }
         if (caption.isNotEmpty()) {
-            // The jargon explains itself on tap, so the stage never has to spell it out.
-            var explain by remember { mutableStateOf(false) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClickLabel = stringResource(R.string.terms_title)) { explain = true }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                Text(caption.joinToString(" · "), style = MaterialTheme.typography.titleMedium)
-                Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(18.dp))
-            }
-            if (explain) TermsDialog(run, plan, bodyweight = draft.loadKg == null && !run.needsLoad, onDismiss = { explain = false })
+            Text(
+                caption.joinToString(" · "),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         // Whenever the draft is the suggestion, say where it comes from: a push, an easing
         // off, or the same target again. A user override names the target instead.
@@ -262,9 +250,9 @@ private fun progressionLabel(next: Progression, last: PastSet, unit: WeightUnit)
     }
 }
 
-/** Plain-language meaning of every term the stage shows for this set. */
+/** Plain-language meaning of every term shown for this exercise's sets. */
 @Composable
-private fun TermsDialog(run: ExerciseRun, plan: SetPlan, bodyweight: Boolean, onDismiss: () -> Unit) {
+fun TermsDialog(run: ExerciseRun, plan: SetPlan, bodyweight: Boolean, onDismiss: () -> Unit) {
     val lines = buildList {
         plan.reps?.let { reps ->
             when {
