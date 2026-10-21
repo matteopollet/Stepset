@@ -1,6 +1,19 @@
 package io.github.matteopollet.stepset.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
@@ -96,7 +109,13 @@ fun StepsetApp(sharedText: String?, onSharedTextConsumed: () -> Unit) {
 
     Scaffold(
         bottomBar = {
-            if (isTopLevel) {
+            // The bar slides away with the shared-axis transition instead of vanishing, so the
+            // content resizes in step with the screen change rather than jumping before it.
+            AnimatedVisibility(
+                visible = destination == null || isTopLevel,
+                enter = slideInVertically(tween(SHARED_AXIS_MS, easing = FastOutSlowInEasing)) { it },
+                exit = slideOutVertically(tween(SHARED_AXIS_MS, easing = FastOutSlowInEasing)) { it },
+            ) {
                 Column {
                     AnimatedVisibility(active != null, enter = expandVertically(), exit = shrinkVertically()) {
                         active?.let { ResumeBanner(it, onResume = ::openSession) }
@@ -125,7 +144,17 @@ fun StepsetApp(sharedText: String?, onSharedTextConsumed: () -> Unit) {
         NavHost(
             navController = navController,
             startDestination = ProgramsRoute,
-            modifier = Modifier.padding(bottom = if (isTopLevel) padding.calculateBottomPadding() else 0.dp),
+            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+            // Material motion: tabs are siblings and fade through; going deeper slides along the
+            // shared X axis, and back reverses it. Short, so the task never waits on the transition.
+            enterTransition = {
+                if (initialState.isTopLevel() && targetState.isTopLevel()) fadeThroughIn() else sharedAxisIn(forward = true)
+            },
+            exitTransition = {
+                if (initialState.isTopLevel() && targetState.isTopLevel()) fadeThroughOut() else sharedAxisOut(forward = true)
+            },
+            popEnterTransition = { sharedAxisIn(forward = false) },
+            popExitTransition = { sharedAxisOut(forward = false) },
         ) {
             composable<ProgramsRoute> {
                 ProgramsScreen(
@@ -208,3 +237,23 @@ private fun ResumeBanner(active: ActiveWorkout, onResume: () -> Unit) {
         }
     }
 }
+
+private fun NavBackStackEntry.isTopLevel() = topLevels.any { destination.hasRoute(it.route::class) }
+
+private const val FADE_THROUGH_OUT_MS = 90
+private const val FADE_THROUGH_IN_MS = 210
+private const val SHARED_AXIS_MS = 300
+private const val SHARED_AXIS_SHIFT = 10 // a tenth of the width: a nudge that shows direction, not a slide-over
+
+private fun fadeThroughIn(): EnterTransition =
+    fadeIn(tween(FADE_THROUGH_IN_MS, delayMillis = FADE_THROUGH_OUT_MS, easing = LinearOutSlowInEasing))
+
+private fun fadeThroughOut(): ExitTransition = fadeOut(tween(FADE_THROUGH_OUT_MS, easing = FastOutLinearInEasing))
+
+private fun sharedAxisIn(forward: Boolean): EnterTransition =
+    slideInHorizontally(tween(SHARED_AXIS_MS, easing = FastOutSlowInEasing)) { width -> (if (forward) width else -width) / SHARED_AXIS_SHIFT } +
+        fadeIn(tween(FADE_THROUGH_IN_MS, delayMillis = FADE_THROUGH_OUT_MS, easing = LinearOutSlowInEasing))
+
+private fun sharedAxisOut(forward: Boolean): ExitTransition =
+    slideOutHorizontally(tween(SHARED_AXIS_MS, easing = FastOutSlowInEasing)) { width -> (if (forward) -width else width) / SHARED_AXIS_SHIFT } +
+        fadeOut(tween(FADE_THROUGH_OUT_MS, easing = FastOutLinearInEasing))

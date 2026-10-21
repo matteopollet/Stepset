@@ -1,5 +1,9 @@
 package io.github.matteopollet.stepset.ui.session
 
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import io.github.matteopollet.stepset.domain.SetPlan
 import androidx.compose.material3.AlertDialog
 import androidx.compose.animation.AnimatedContent
@@ -168,9 +172,9 @@ private fun TargetView(
             ) {
                 if (draft.loadKg == null) {
                     val label = if (run.needsLoad) R.string.session_load_unknown else R.string.bodyweight_short
-                    StageNumber(stringResource(label), Modifier.weight(1f, fill = false))
+                    StageNumber(stringResource(label), value = null, Modifier.weight(1f, fill = false))
                 } else {
-                    StageNumber(formatLoad(draft.loadKg, unit), Modifier.weight(1f, fill = false))
+                    StageNumber(formatLoad(draft.loadKg, unit), value = draft.loadKg, Modifier.weight(1f, fill = false))
                     Text(
                         unitLabel(unit),
                         style = MaterialTheme.typography.titleLarge,
@@ -184,7 +188,10 @@ private fun TargetView(
                 description = stringResource(R.string.session_edit_target),
                 modifier = Modifier.weight(1f),
             ) {
-                StageNumber(if (run.needsReps) stringResource(R.string.amrap) else draft.reps.toString())
+                StageNumber(
+                    if (run.needsReps) stringResource(R.string.amrap) else draft.reps.toString(),
+                    value = draft.reps.toDouble().takeUnless { run.needsReps },
+                )
             }
         }
         val caption = buildList {
@@ -276,18 +283,42 @@ fun TermsDialog(run: ExerciseRun, plan: SetPlan, bodyweight: Boolean, onDismiss:
     )
 }
 
-/** A stage numeral that shrinks to fit its box instead of wrapping (e.g. "102.5"). */
+/**
+ * A stage numeral that shrinks to fit its box instead of wrapping (e.g. "102.5"). A new
+ * value rolls in like a clock digit, up when it grows and down when it shrinks, so a
+ * change made by a correction or a progression is seen, and its direction with it.
+ */
 @Composable
-private fun StageNumber(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = Numerals.Stage,
-        maxLines = 1,
-        softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = 36.sp, maxFontSize = Numerals.Stage.fontSize),
+private fun StageNumber(text: String, value: Double?, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        targetState = text to value,
+        transitionSpec = {
+            val (_, from) = initialState
+            val (_, to) = targetState
+            if (from == null || to == null || from == to) {
+                fadeIn(tween(ROLL_IN_MS)) togetherWith fadeOut(tween(ROLL_OUT_MS))
+            } else {
+                val sign = if (to > from) 1 else -1
+                (slideInVertically(tween(ROLL_IN_MS, easing = LinearOutSlowInEasing)) { sign * it / 2 } + fadeIn(tween(ROLL_IN_MS))) togetherWith
+                    (slideOutVertically(tween(ROLL_OUT_MS, easing = FastOutLinearInEasing)) { -sign * it / 2 } + fadeOut(tween(ROLL_OUT_MS)))
+            }
+        },
+        contentAlignment = Alignment.Center,
+        label = "stageNumber",
         modifier = modifier,
-    )
+    ) { (shown, _) ->
+        Text(
+            shown,
+            style = Numerals.Stage,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 36.sp, maxFontSize = Numerals.Stage.fontSize),
+        )
+    }
 }
+
+private const val ROLL_IN_MS = 220
+private const val ROLL_OUT_MS = 150
 
 @Composable
 private fun TappableValue(

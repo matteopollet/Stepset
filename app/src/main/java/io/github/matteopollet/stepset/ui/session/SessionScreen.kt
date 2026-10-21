@@ -1,5 +1,10 @@
 package io.github.matteopollet.stepset.ui.session
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedContent
 import io.github.matteopollet.stepset.ui.common.setName
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -234,7 +239,9 @@ fun SessionScreen(
         ) {
             val done = state.loggedSets.size
             val total = state.totalPlannedSets.coerceAtLeast(1)
-            LinearWavyProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+            // The bar fills when a set is logged, so the tap visibly counts toward the session.
+            val progress by animateFloatAsState(done.toFloat() / total, tween(400, easing = FastOutSlowInEasing), label = "progress")
+            LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
 
             val current = state.current
             if (current == null) {
@@ -458,13 +465,15 @@ private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () ->
     val workingSets = run.targetSets - warmups
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                run.name,
-                style = MaterialTheme.typography.headlineMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            // A short crossfade marks the move to another exercise; the same name never animates.
+            AnimatedContent(
+                targetState = run.name,
+                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
+                label = "exerciseName",
                 modifier = Modifier.weight(1f),
-            )
+            ) { name ->
+                Text(name, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             if (run.instructions != null || run.notes != null) {
                 IconButton(onClick = onShowInfo) {
                     Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.exercise_info))

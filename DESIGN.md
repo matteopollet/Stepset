@@ -320,7 +320,17 @@ Generously rounded rectangles for containers, Material shape morphs for state.
 - **Material shapes** (`MaterialShapes`): Circle (resting), Cookie9Sided (almost done, and empty-state badge), SoftBurst (overtime). Transitions use `Morph` via `ui/common/MorphShape.kt`.
 
 ### Motion
-Motion follows `MotionScheme.expressive()` for Material components. Custom durations: stage content fade in 220ms / out 150ms; rest color change 400ms; shape morph 600ms; blob rotation linear, one turn per 24 s while resting and per 6 s in overtime. When system animations are off, morphs snap and rotation stops. The rest clock recomposes every 50ms; elsewhere every 1 s.
+Motion explains a state change, a direction or a relationship; nothing animates only because it can. Material components follow `MotionScheme.expressive()`. Entrances use a decelerating curve, exits an accelerating one, and exits are shorter than entrances.
+
+- **Navigation:** top-level tabs fade through (out 90ms, in 210ms after it). Going deeper uses the shared X axis: the screens shift a tenth of the width and cross-fade over 300ms; back reverses the direction. The bottom bar (resume banner and navigation) slides down and up in the same 300ms instead of vanishing, so content resizes in step.
+- **Stage:** lifting ↔ rest content fades in 220ms / out 150ms while the container color animates.
+- **Stage numerals:** a new load or rep value rolls in like a clock digit, half its height, up when it grows and down when it shrinks (in 220ms, out 150ms); a change without a direction (bodyweight, AMRAP) cross-fades.
+- **Exercise name:** cross-fades (220 / 120ms) when the session moves to another exercise.
+- **Progress:** the wavy bar fills over 400ms when a set is logged.
+- **Rest instrument (the authored moment):** color 400ms, shape morph 600ms, linear rotation of one turn per 24 s while resting and per 6 s in overtime.
+- **Deliberately still:** list and screen entrances, stats charts, and the stage while a set is being lifted. Content is there at once.
+
+When system animations are off, Compose durations collapse, morphs snap and rotation stops. The rest clock recomposes every 50ms; elsewhere every 1 s.
 
 ## Components
 
