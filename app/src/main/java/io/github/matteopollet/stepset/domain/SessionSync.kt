@@ -10,13 +10,18 @@ data class SessionDiff(
     val reordered: Boolean,
 )
 
-/** Runs that were actually lifted, in the order their first set was completed. */
+/**
+ * Runs that were actually lifted, in the order their first set was completed, followed by
+ * the ones never touched. Leaving early is running out of time, not a change of plan: only
+ * an explicit skip or a swap takes an exercise out of the routine.
+ */
 private val WorkoutState.performedRuns: List<ExerciseRun>
     get() = exercises
         .filter { it.logged.isNotEmpty() }
-        .sortedBy { run -> run.logged.minOf { it.completedAtMs } }
+        .sortedBy { run -> run.logged.minOf { it.completedAtMs } } +
+        exercises.filter { it.logged.isEmpty() && it.status == ExerciseStatus.Pending }
 
-/** How the performed exercises — runs with at least one logged set — differ from [plan]. */
+/** How the performed exercises differ from [plan]; untouched ones keep their place. */
 fun WorkoutState.deviationFrom(plan: SessionPlan): SessionDiff? {
     val performed = performedRuns
     val performedKeys = performed.map { exerciseKey(it.name) }

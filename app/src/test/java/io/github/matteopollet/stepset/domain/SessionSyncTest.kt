@@ -37,8 +37,14 @@ class SessionSyncTest {
     }
 
     @Test
-    fun `a skipped exercise shows as removed`() {
-        val diff = start().logSet(1).logSet(2).deviationFrom(push)!!
+    fun `leaving before the last exercises is not a change of plan`() {
+        assertNull(start().logSet(1).deviationFrom(push))
+        assertEquals(push.exercises.map { it.name }, start().logSet(1).performedSession(push).exercises.map { it.name })
+    }
+
+    @Test
+    fun `an explicitly skipped exercise shows as removed`() {
+        val diff = start().logSet(1).logSet(2).finishExercise(3).deviationFrom(push)!!
         assertEquals(listOf("Dips"), diff.removed)
         assertTrue(diff.added.isEmpty())
     }

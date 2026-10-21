@@ -74,7 +74,7 @@ class StatsViewModel(
 }
 
 /** Best working set per session, oldest first — the heaviest set, reps breaking ties. */
-private fun sessionBests(sets: List<DatedSet>): List<ExercisePoint> = sets
+internal fun sessionBests(sets: List<DatedSet>): List<ExercisePoint> = sets
     .groupBy { it.finishedAtMs }
     .map { (at, sessionSets) ->
         sessionSets.maxWith(compareBy({ it.loadKg ?: 0.0 }, { it.reps }))

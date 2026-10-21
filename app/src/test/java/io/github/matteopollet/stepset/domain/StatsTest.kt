@@ -1,6 +1,7 @@
 package io.github.matteopollet.stepset.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -121,5 +122,14 @@ class RhythmTest {
     fun `too few gaps to know a cadence stays quiet`() {
         val r = rhythm(listOf(daysAgo(20), daysAgo(10)), today)
         assertFalse(r.offCadence)
+    }
+
+    @Test
+    fun `a session is a record, better than last time, or says nothing`() {
+        val earlier = listOf(ExercisePoint(1, 80.0, 10), ExercisePoint(2, 77.5, 12))
+        assertEquals(Outcome.Record, outcomeOf(ExercisePoint(3, 80.0, 11), earlier))
+        assertEquals(Outcome.Better(2.5, -2), outcomeOf(ExercisePoint(3, 80.0, 10), listOf(ExercisePoint(1, 82.5, 6), ExercisePoint(2, 77.5, 12))))
+        assertNull(outcomeOf(ExercisePoint(3, 77.5, 12), earlier))
+        assertNull(outcomeOf(ExercisePoint(3, 60.0, 5), emptyList()))
     }
 }

@@ -7,7 +7,13 @@ import io.github.matteopollet.stepset.data.SettingsRepository
 import io.github.matteopollet.stepset.data.WorkoutRepository
 import io.github.matteopollet.stepset.data.db.ExerciseBest
 import io.github.matteopollet.stepset.data.db.WorkoutEntity
+import io.github.matteopollet.stepset.domain.ExercisePoint
+import io.github.matteopollet.stepset.domain.Outcome
+import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.exerciseKey
+import io.github.matteopollet.stepset.domain.outcomeOf
+import io.github.matteopollet.stepset.ui.stats.sessionBests
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.addLoggedSet
 import io.github.matteopollet.stepset.domain.deleteSet
@@ -16,6 +22,7 @@ import io.github.matteopollet.stepset.format.WorkoutExport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -44,6 +51,18 @@ class WorkoutDetailViewModel(
 
     val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
+
+    /** Records and progress per exercise run, against the workouts finished before this one. */
+    val outcomes: StateFlow<Map<Long, Outcome>> = combine(workout, workouts.allWorkingSets) { state, sets ->
+        val finished = state?.finishedAtMs ?: return@combine emptyMap()
+        state.exercises.mapNotNull { run ->
+            val best = run.logged.filter { it.type != SetType.Warmup }
+                .maxWithOrNull(compareBy({ it.loadKg ?: 0.0 }, { it.reps })) ?: return@mapNotNull null
+            val key = exerciseKey(run.name)
+            val earlier = sessionBests(sets.filter { it.exerciseKey == key && it.finishedAtMs < finished })
+            outcomeOf(ExercisePoint(finished, best.loadKg, best.reps), earlier)?.let { run.id to it }
+        }.toMap()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = workouts.progress(exerciseName)
 

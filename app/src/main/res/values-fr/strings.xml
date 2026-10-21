@@ -185,6 +185,17 @@
     <string name="history_timeline">Déroulé</string>
     <string name="history_timeline_hint">Chaque bloc dure le temps réel de l\'exercice ; les espaces sont le repos.</string>
     <string name="history_progress">Progression sur %1$s</string>
+    <string name="outcome_record">Record</string>
+    <plurals name="history_records">
+        <item quantity="one">%1$d record</item>
+        <item quantity="many">%1$d records</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
+    <plurals name="history_improved">
+        <item quantity="one">%1$d en progrès</item>
+        <item quantity="many">%1$d en progrès</item>
+        <item quantity="other">%1$d en progrès</item>
+    </plurals>
     <string name="history_edit_hint">Touche une série pour la corriger.</string>
     <string name="history_edit_set" tools:ignore="PluralsCandidate">Modifier la série %1$d</string>
     <string name="stats_reset_action">Recaler les records…</string>

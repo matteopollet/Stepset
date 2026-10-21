@@ -26,6 +26,25 @@ data class ExercisePoint(val finishedAtMs: Long, val loadKg: Double?, val reps: 
 
 enum class Trend { Rising, Stalled, Slipping, New }
 
+/** How one exercise went in a workout, against every earlier workout of it. */
+sealed interface Outcome {
+    /** An all-time best set. */
+    data object Record : Outcome
+
+    /** Better than last time without beating the all-time best. */
+    data class Better(val loadDeltaKg: Double, val repsDelta: Int) : Outcome
+}
+
+/** Null when there is nothing earlier to compare with, or the session did not beat the last one. */
+fun outcomeOf(current: ExercisePoint, earlier: List<ExercisePoint>): Outcome? {
+    val last = earlier.lastOrNull() ?: return null
+    return when {
+        current.rank > earlier.maxOf { it.rank } -> Outcome.Record
+        current.rank > last.rank -> Outcome.Better((current.loadKg ?: 0.0) - (last.loadKg ?: 0.0), current.reps - last.reps)
+        else -> null
+    }
+}
+
 /** One exercise's progression, oldest points first. */
 data class ExerciseTrend(
     val key: String,

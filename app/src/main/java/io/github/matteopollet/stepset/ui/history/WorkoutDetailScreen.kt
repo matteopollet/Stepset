@@ -52,6 +52,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matteopollet.stepset.R
+import androidx.compose.material.icons.rounded.EmojiEvents
+import io.github.matteopollet.stepset.ui.common.loadWithUnit
+import io.github.matteopollet.stepset.domain.WeightUnit
+import io.github.matteopollet.stepset.domain.Outcome
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.LoggedSet
 import io.github.matteopollet.stepset.domain.WorkoutState
@@ -80,6 +84,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     val viewModel = stepsetViewModel(key = "workout-$workoutId") { WorkoutDetailViewModel(workoutId, it.workouts, it.settings) }
     val workout by viewModel.workout.collectAsStateWithLifecycle()
     val unit by viewModel.unit.collectAsStateWithLifecycle()
+    val outcomes by viewModel.outcomes.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
@@ -128,6 +133,20 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
+                // The end of the session is its peak: say what moved before the details.
+                val records = outcomes.values.count { it == Outcome.Record }
+                val better = outcomes.size - records
+                if (outcomes.isNotEmpty()) {
+                    Text(
+                        listOfNotNull(
+                            records.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.history_records, it, it) },
+                            better.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.history_improved, it, it) },
+                        ).joinToString("  ·  "),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
             }
             item {
                 SectionHeader(stringResource(R.string.history_timeline))
@@ -192,7 +211,12 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                     },
                     shapes = ListItemDefaults.segmentedShapes(index, performed.size),
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                ) { Text(run.name) }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(run.name, modifier = Modifier.weight(1f, fill = false))
+                        outcomes[run.id]?.let { OutcomeBadge(it, unit, Modifier.padding(start = 8.dp)) }
+                    }
+                }
             }
         }
     }
@@ -245,6 +269,29 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+/** "Record", or what beat last time: "+2,5 kg", "+1 rep". */
+@Composable
+private fun OutcomeBadge(outcome: Outcome, unit: WeightUnit, modifier: Modifier = Modifier) {
+    val text = when (outcome) {
+        Outcome.Record -> stringResource(R.string.outcome_record)
+        is Outcome.Better -> when {
+            outcome.loadDeltaKg > 0.01 -> "+" + loadWithUnit(outcome.loadDeltaKg, unit)
+            else -> pluralStringResource(R.plurals.stats_reps_up, outcome.repsDelta, outcome.repsDelta)
+        }
+    }
+    val record = outcome == Outcome.Record
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (record) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier,
+    ) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (record) Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp).padding(end = 4.dp))
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
