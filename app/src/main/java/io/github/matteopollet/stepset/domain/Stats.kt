@@ -148,6 +148,9 @@ fun rhythm(finishedDates: List<LocalDate>, today: LocalDate): Rhythm {
     }
 
     val distinctDays = finishedDates.distinct().sorted()
+    // Average only over the weeks since training began: a 2-week-old history isn't diluted by 12.
+    val firstIndex = distinctDays.firstOrNull()?.let { (ChronoUnit.DAYS.between(firstWeekStart, it) / 7).toInt() } ?: 0
+    val activeWeeks = RHYTHM_WEEKS - firstIndex.coerceIn(0, RHYTHM_WEEKS - 1)
     val gaps = distinctDays.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b) }
     val typical = if (gaps.isEmpty()) 0.0 else median(gaps.map { it.toDouble() })
     // A workout dated after today (clock change, import) counts as today, never as "-1 day".
@@ -161,7 +164,7 @@ fun rhythm(finishedDates: List<LocalDate>, today: LocalDate): Rhythm {
     return Rhythm(
         weeks = counts.toList(),
         daysSinceLast = daysSince,
-        sessionsPerWeek = finishedDates.size.toDouble() / RHYTHM_WEEKS,
+        sessionsPerWeek = counts.sum().toDouble() / activeWeeks,
         typicalGapDays = typical,
         offCadence = off,
         cadenceKnown = known,

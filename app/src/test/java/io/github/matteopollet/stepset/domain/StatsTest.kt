@@ -137,4 +137,13 @@ class RhythmTest {
     fun `a workout dated after today reads as today`() {
         assertEquals(0, rhythm(listOf(today.plusDays(1)), today).daysSinceLast)
     }
+
+    @Test
+    fun `sessions per week averages the shown weeks since training began`() {
+        // Old sessions outside the window don't count.
+        val longHistory = List(100) { daysAgo(200L + it) } + List(24) { daysAgo(it * 3L) }
+        assertEquals(24.0 / RHYTHM_WEEKS, rhythm(longHistory, today).sessionsPerWeek, 1e-9)
+        // A history younger than the window isn't diluted by its empty weeks: Sep 19 to Sep 29 spans 3 weeks.
+        assertEquals(6.0 / 3, rhythm(List(6) { daysAgo(it * 2L + 4) }, today).sessionsPerWeek, 1e-9)
+    }
 }
