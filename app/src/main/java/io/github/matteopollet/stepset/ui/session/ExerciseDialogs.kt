@@ -137,7 +137,7 @@ fun NumberField(value: String, onValueChange: (String) -> Unit, label: String, m
  * the history and the progression suggestions find it under the same spelling.
  */
 @Composable
-private fun NameSuggestions(names: List<String>, typed: String, onPick: (String) -> Unit) {
+fun NameSuggestions(names: List<String>, typed: String, onPick: (String) -> Unit) {
     val query = exerciseKey(typed)
     val matches = names.filter { exerciseKey(it).contains(query) && exerciseKey(it) != query }.take(MAX_SUGGESTIONS)
     if (matches.isEmpty()) return

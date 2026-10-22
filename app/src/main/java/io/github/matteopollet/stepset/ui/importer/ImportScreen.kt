@@ -230,6 +230,7 @@ private fun ReviewStep(
 ) {
     var editingExercise by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var addingTo by remember { mutableIntStateOf(-1) }
+    val knownExercises by viewModel.knownExercises.collectAsStateWithLifecycle()
     var conflict by remember { mutableStateOf<StoredProgram?>(null) }
     val scope = rememberCoroutineScope()
     StepsetScaffold(
@@ -329,6 +330,7 @@ private fun ReviewStep(
         EditExerciseDialog(
             exercise = exercise,
             unit = unit,
+            suggestions = knownExercises,
             onDismiss = { editingExercise = null },
             onSave = { viewModel.updateExercise(sessionIndex, exerciseIndex, it); editingExercise = null },
             onRemove = { viewModel.updateExercise(sessionIndex, exerciseIndex, null); editingExercise = null },
@@ -339,6 +341,7 @@ private fun ReviewStep(
         EditExerciseDialog(
             exercise = ExercisePlan(name = "", sets = List(3) { SetPlan(RepTarget(10)) }),
             unit = unit,
+            suggestions = knownExercises,
             isNew = true,
             onDismiss = { addingTo = -1 },
             onSave = { viewModel.addExercise(addingTo, it); addingTo = -1 },

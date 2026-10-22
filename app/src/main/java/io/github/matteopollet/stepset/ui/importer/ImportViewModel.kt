@@ -11,6 +11,7 @@ import io.github.matteopollet.stepset.domain.Program
 import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.exerciseKey
 import io.github.matteopollet.stepset.domain.withAddedSession
 import io.github.matteopollet.stepset.format.DecodeError
 import io.github.matteopollet.stepset.format.DecodeResult
@@ -53,6 +54,11 @@ class ImportViewModel(
 
     val unit: StateFlow<WeightUnit> = settings.settings.map { it.unit }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUnit.Kg)
+
+    /** Every exercise name already lifted, most recent first, to fill names in one tap. */
+    val knownExercises: StateFlow<List<String>> = workouts.allWorkingSets
+        .map { sets -> sets.asReversed().map { it.exerciseName }.distinctBy(::exerciseKey) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         if (editProgramId != null) {

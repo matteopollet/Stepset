@@ -28,6 +28,7 @@ import io.github.matteopollet.stepset.format.ProgramCodec
 import io.github.matteopollet.stepset.ui.common.formatLoad
 import io.github.matteopollet.stepset.ui.common.parseLoad
 import io.github.matteopollet.stepset.ui.common.unitLabel
+import io.github.matteopollet.stepset.ui.session.NameSuggestions
 import io.github.matteopollet.stepset.ui.session.NumberField
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -39,6 +40,7 @@ import kotlinx.serialization.json.JsonPrimitive
 fun EditExerciseDialog(
     exercise: ExercisePlan,
     unit: WeightUnit,
+    suggestions: List<String> = emptyList(),
     isNew: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (ExercisePlan) -> Unit,
@@ -71,6 +73,7 @@ fun EditExerciseDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                NameSuggestions(suggestions, name) { name = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     NumberField(sets, { sets = it }, stringResource(R.string.sets_label), Modifier.weight(1f))
                     OutlinedTextField(
