@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInVertically
 import io.github.matteopollet.stepset.domain.SetPlan
 import androidx.compose.material3.AlertDialog
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -298,9 +299,7 @@ private fun StageNumber(text: String, value: Double?, modifier: Modifier = Modif
             if (from == null || to == null || from == to) {
                 fadeIn(tween(ROLL_IN_MS)) togetherWith fadeOut(tween(ROLL_OUT_MS))
             } else {
-                val sign = if (to > from) 1 else -1
-                (slideInVertically(tween(ROLL_IN_MS, easing = LinearOutSlowInEasing)) { sign * it / 2 } + fadeIn(tween(ROLL_IN_MS))) togetherWith
-                    (slideOutVertically(tween(ROLL_OUT_MS, easing = FastOutLinearInEasing)) { -sign * it / 2 } + fadeOut(tween(ROLL_OUT_MS)))
+                rollTransition(if (to > from) 1 else -1)
             }
         },
         contentAlignment = Alignment.Center,
@@ -316,6 +315,11 @@ private fun StageNumber(text: String, value: Double?, modifier: Modifier = Modif
         )
     }
 }
+
+/** A clock-digit roll: up when [sign] is positive, down when negative. */
+internal fun rollTransition(sign: Int): ContentTransform =
+    (slideInVertically(tween(ROLL_IN_MS, easing = LinearOutSlowInEasing)) { sign * it / 2 } + fadeIn(tween(ROLL_IN_MS))) togetherWith
+        (slideOutVertically(tween(ROLL_OUT_MS, easing = FastOutLinearInEasing)) { -sign * it / 2 } + fadeOut(tween(ROLL_OUT_MS)))
 
 private const val ROLL_IN_MS = 220
 private const val ROLL_OUT_MS = 150

@@ -282,7 +282,10 @@ fun SessionScreen(
                     set = set,
                     unit = unit,
                     otherExercise = run.id != state.currentId,
-                    onReps = { reps -> viewModel.update { editSet(run.id, set.id, reps = reps) } },
+                    onReps = { reps ->
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        viewModel.update { editSet(run.id, set.id, reps = reps) }
+                    },
                     onEdit = { openNumpad(NumpadField.Load, NumpadTarget.Logged(run.id, set.id)) },
                     onUndo = { deleteTarget = run to set },
                 )
@@ -549,26 +552,36 @@ private fun LoggedSetCorrection(
 ) {
     val index = run.logged.indexOf(set)
     val plannedTop = run.planned.getOrNull(index)?.reps?.max ?: set.reps
-    val top = maxOf(plannedTop, set.reps)
+    // Fixed when the set is logged: picking the top chip must not shift every chip under the thumb.
+    val top = remember(set.id) { maxOf(plannedTop, set.reps) }
     val options = ((top - 3).coerceAtLeast(1)..top + 1).toList()
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(
-                    listOfNotNull(
-                        // The set may belong to the exercise we just left: name it then.
-                        run.name.takeIf { otherExercise },
-                        if (set.type == SetType.Warmup) {
-                            stringResource(R.string.warmup_logged)
-                        } else {
-                            stringResource(R.string.logged_set, run.logged.filter { it.type != SetType.Warmup }.indexOf(set) + 1)
-                        },
-                        loadWithUnit(set.loadKg, unit) + " × " + set.reps,
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row {
+                    Text(
+                        listOfNotNull(
+                            // The set may belong to the exercise we just left: name it then.
+                            run.name.takeIf { otherExercise },
+                            if (set.type == SetType.Warmup) {
+                                stringResource(R.string.warmup_logged)
+                            } else {
+                                stringResource(R.string.logged_set, run.logged.filter { it.type != SetType.Warmup }.indexOf(set) + 1)
+                            },
+                            loadWithUnit(set.loadKg, unit) + " × ",
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    // The corrected count rolls in, so a tap on a chip visibly lands.
+                    AnimatedContent(
+                        targetState = set.reps,
+                        transitionSpec = { rollTransition(if (targetState > initialState) 1 else -1) },
+                        label = "loggedReps",
+                    ) { reps -> Text(reps.toString(), style = MaterialTheme.typography.titleSmall) }
+                }
                 Text(
                     stringResource(R.string.logged_reps_hint),
                     style = MaterialTheme.typography.bodySmall,
