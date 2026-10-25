@@ -49,9 +49,14 @@ data class ExerciseRun(
     val loadStepKg: Double? = null,
     val repCap: Int? = null,
     val replacedName: String? = null,
+    /** The machine it ran on when not the usual one (another gym's pec deck): see [historyName]. */
+    val machine: String? = null,
     val status: ExerciseStatus = ExerciseStatus.Pending,
     val draft: SetDraft? = null,
 ) {
+    /** The name history, stats and suggestions file this run under: loads only compare on one machine. */
+    val historyName: String get() = machineName(name, machine)
+
     val remainingSets: Int get() = (targetSets - logged.size).coerceAtLeast(0)
 
     /**
@@ -91,6 +96,23 @@ data class ExerciseRun(
         const val DEFAULT_REPS = 10
     }
 }
+
+/**
+ * The history name of [exercise] on [machine]. Each machine is its own series in history,
+ * so a different gym's machine never shows as a record or a drop on the usual one.
+ */
+fun machineName(exercise: String, machine: String?): String =
+    if (machine.isNullOrBlank()) exercise else "$exercise$MACHINE_SEPARATOR${machine.trim()}"
+
+/** Machines already used for [exercise], read back from the [historyNames] of past sets. */
+fun machinesOf(exercise: String, historyNames: Collection<String>): List<String> {
+    val prefix = exerciseKey(exercise) + MACHINE_SEPARATOR
+    return historyNames.filter { exerciseKey(it).startsWith(prefix) }
+        .map { it.substring(it.lastIndexOf(MACHINE_SEPARATOR) + MACHINE_SEPARATOR.length) }
+        .distinctBy(::exerciseKey)
+}
+
+const val MACHINE_SEPARATOR = " · "
 
 @Serializable
 enum class ExerciseStatus { Pending, Done, Skipped }

@@ -160,7 +160,26 @@ fun WorkoutState.swapExercise(exerciseId: Long, newName: String): WorkoutState =
         instructions = null,
         loadStepKg = null,
         repCap = null,
+        machine = null,
         draft = null,
+    )
+}
+
+/**
+ * Files an exercise under another [machine] (null: the usual one), with every set already
+ * logged on it. Exercises not started yet follow when history knows them on that machine
+ * too, since they are likely in the same gym; [knownHistoryNames] lists history names.
+ */
+fun WorkoutState.setMachine(exerciseId: Long, machine: String?, knownHistoryNames: Collection<String> = emptyList()): WorkoutState {
+    val known = knownHistoryNames.mapTo(HashSet(), ::exerciseKey)
+    val target = machine?.trim()?.takeIf { it.isNotEmpty() }
+    return copy(
+        exercises = exercises.map { run ->
+            val follows = run.id != exerciseId && run.logged.isEmpty() && run.status == ExerciseStatus.Pending &&
+                (target == null || exerciseKey(machineName(run.name, target)) in known)
+            // The draft was seeded from the old machine's history: drop it so the new one's applies.
+            if (run.id == exerciseId || follows) run.copy(machine = target, draft = null) else run
+        },
     )
 }
 

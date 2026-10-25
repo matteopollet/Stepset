@@ -151,6 +151,14 @@
     <string name="session_delete_body">The session and its exercises are removed from the program. Past workouts keep their history.</string>
 
     <!-- Exercise dialogs -->
+    <string name="machine_title">Machine for %1$s</string>
+    <string name="machine_body">Loads only compare on the same machine: each one keeps its own history, records and suggestions. Name it after the gym so your other machines there follow.</string>
+    <string name="machine_usual">Usual</string>
+    <string name="machine_name">Machine or gym</string>
+    <string name="machine_other">Same exercise, other machine</string>
+    <string name="machine_change">Change machine…</string>
+    <string name="machine_on">Machine: %1$s</string>
+    <string name="machine_prompt">Far from the plan. Another machine?</string>
     <string name="swap_title">Swap %1$s</string>
     <string name="add_exercise_title">Add an exercise</string>
     <string name="exercise_name">Exercise name</string>
@@ -224,7 +232,7 @@
         <item quantity="one">%1$d improved</item>
         <item quantity="other">%1$d improved</item>
     </plurals>
-    <string name="history_edit_hint">Tap a set to correct it.</string>
+    <string name="history_edit_hint">Tap a set to correct it, an exercise for its progress or machine.</string>
     <string name="history_edit_set" tools:ignore="PluralsCandidate">Edit set %1$d</string>
     <string name="stats_reset_action">Recalibrate records…</string>
     <string name="stats_reset_title">Recalibrate records</string>

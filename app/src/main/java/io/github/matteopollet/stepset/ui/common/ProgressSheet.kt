@@ -57,6 +57,8 @@ fun ExerciseProgressSheet(
     onDismiss: () -> Unit,
     /** When set, offers "recalibrate" — forget this exercise's sets before a picked session. */
     onResetBefore: ((Long) -> Unit)? = null,
+    /** When set, offers to file the exercise under another machine (from a past workout). */
+    onChangeMachine: (() -> Unit)? = null,
 ) {
     var resetting by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
@@ -76,6 +78,9 @@ fun ExerciseProgressSheet(
                 TextButton(onClick = { resetting = true }, modifier = Modifier.padding(top = 4.dp)) {
                     Text(stringResource(R.string.stats_reset_action))
                 }
+            }
+            if (onChangeMachine != null) {
+                TextButton(onClick = onChangeMachine) { Text(stringResource(R.string.machine_change)) }
             }
         }
     }

@@ -17,6 +17,7 @@ import io.github.matteopollet.stepset.domain.completeSet
 import io.github.matteopollet.stepset.domain.deviationFrom
 import io.github.matteopollet.stepset.domain.Program
 import io.github.matteopollet.stepset.domain.exerciseKey
+import io.github.matteopollet.stepset.domain.MACHINE_SEPARATOR
 import io.github.matteopollet.stepset.domain.performedSession
 import io.github.matteopollet.stepset.domain.suggestNext
 import io.github.matteopollet.stepset.domain.updateDraft
@@ -58,7 +59,7 @@ class SessionViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val lastTime = controller.active
-        .map { it?.state?.current?.name }
+        .map { it?.state?.current?.historyName }
         .distinctUntilChanged()
         .mapLatest { name -> name?.let { workouts.lastPerformance(it) } }
 
@@ -79,7 +80,7 @@ class SessionViewModel(
                 val plan = run.nextPlan
                 val untapped = run.draft == null && run.logged.none { it.type != SetType.Warmup }
                 if (!untapped || plan.type != SetType.Normal || plan.reps?.amrap == true ||
-                    run.needsLoad || last?.exerciseKey != exerciseKey(run.name)
+                    run.needsLoad || last?.exerciseKey != exerciseKey(run.historyName)
                 ) {
                     return@collect
                 }
@@ -91,9 +92,15 @@ class SessionViewModel(
         }
     }
 
-    /** Every exercise name already lifted, most recent first: one tap instead of typing. */
-    val knownExercises: StateFlow<List<String>> = workouts.allWorkingSets
+    /** Every history name already lifted, most recent first, machines included. */
+    val historyNames: StateFlow<List<String>> = workouts.allWorkingSets
         .map { sets -> sets.asReversed().map { it.exerciseName }.distinctBy(::exerciseKey) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Every exercise name already lifted, most recent first: one tap instead of typing. */
+    val knownExercises: StateFlow<List<String>> = historyNames
+        // shortcut: an exercise whose own name holds " · " is taken for a machine and not suggested.
+        .map { names -> names.filterNot { MACHINE_SEPARATOR in it } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** A session started empty, not from a program. */

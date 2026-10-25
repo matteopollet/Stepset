@@ -144,7 +144,7 @@ private fun TargetView(
     val draft = run.nextDraft
     val plan = run.nextPlan
     // lastTime loads async and may still describe the previous exercise — guard on the key.
-    val last = lastTime?.takeIf { it.exerciseKey == exerciseKey(run.name) }
+    val last = lastTime?.takeIf { it.exerciseKey == exerciseKey(run.historyName) }
     // The suggestion targets the first working set only: once sets are logged it would
     // contradict the draft, which repeats what was just lifted.
     val suggestion = if (plan.type == SetType.Normal && last != null &&

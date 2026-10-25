@@ -55,6 +55,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -97,6 +98,7 @@ import io.github.matteopollet.stepset.domain.editSet
 import io.github.matteopollet.stepset.domain.extendSession
 import io.github.matteopollet.stepset.domain.finishExercise
 import io.github.matteopollet.stepset.domain.selectExercise
+import io.github.matteopollet.stepset.domain.setMachine
 import io.github.matteopollet.stepset.domain.skipRest
 import io.github.matteopollet.stepset.domain.swapExercise
 import io.github.matteopollet.stepset.domain.updateDraft
@@ -151,11 +153,13 @@ fun SessionScreen(
     var sheet by rememberSaveable { mutableStateOf<SessionSheet?>(null) }
     var numpad by remember { mutableStateOf<NumpadRequest?>(null) }
     var deleteTarget by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet>?>(null) }
+    var machineFor by remember { mutableStateOf<Long?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
 
     var finishSync by remember { mutableStateOf<FinishDeviation?>(null) }
     var saveFree by remember { mutableStateOf(false) }
     val knownExercises by viewModel.knownExercises.collectAsStateWithLifecycle()
+    val historyNames by viewModel.historyNames.collectAsStateWithLifecycle()
 
     fun finish() {
         if (viewModel.isFree && state.loggedSets.isNotEmpty() && !saveFree) {
@@ -252,7 +256,7 @@ fun SessionScreen(
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                ExerciseHeader(current, unit, onShowInfo = { sheet = SessionSheet.Info })
+                ExerciseHeader(current, unit, onShowInfo = { sheet = SessionSheet.Info }, onMachine = { machineFor = current.id })
                 SessionStage(
                     run = current,
                     rest = state.rest,
@@ -288,6 +292,7 @@ fun SessionScreen(
                     },
                     onEdit = { openNumpad(NumpadField.Load, NumpadTarget.Logged(run.id, set.id)) },
                     onUndo = { deleteTarget = run to set },
+                    onOtherMachine = { machineFor = run.id },
                 )
             }
 
@@ -353,6 +358,7 @@ fun SessionScreen(
                 currentName = run.name,
                 suggestions = knownExercises,
                 onDismiss = { sheet = null },
+                onOtherMachine = { machineFor = run.id; sheet = null },
                 onConfirm = { name -> viewModel.update { swapExercise(run.id, name) }; sheet = null },
             )
         }
@@ -428,6 +434,19 @@ fun SessionScreen(
         }
     }
 
+    machineFor?.let { id -> state.exercise(id) }?.let { run ->
+        MachineDialog(
+            exercise = run.name,
+            current = run.machine,
+            historyNames = historyNames,
+            onDismiss = { machineFor = null },
+            onConfirm = { machine ->
+                viewModel.update { setMachine(run.id, machine, historyNames) }
+                machineFor = null
+            },
+        )
+    }
+
     numpad?.let { request ->
         NumpadSheet(
             request = request,
@@ -462,7 +481,7 @@ fun SessionScreen(
 }
 
 @Composable
-private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () -> Unit) {
+private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () -> Unit, onMachine: () -> Unit) {
     // Warm-ups are named on the stage; the count is the working sets the plan announces.
     val warmups = run.planned.count { it.type == SetType.Warmup }
     val warmingUp = run.nextPlan.type == SetType.Warmup && run.logged.size < run.planned.size
@@ -506,7 +525,8 @@ private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () ->
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                "  ·  " + planSummary(run.planned, unit),
+                // The plan's loads are the usual machine's: meaningless on another one.
+                "  ·  " + planSummary(if (run.machine == null) run.planned else run.planned.map { it.copy(loadKg = null) }, unit),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -524,6 +544,14 @@ private fun ExerciseHeader(run: ExerciseRun, unit: WeightUnit, onShowInfo: () ->
         }
         if (explain) {
             TermsDialog(run, termsPlan, bodyweight = run.nextDraft.loadKg == null && !run.needsLoad, onDismiss = { explain = false })
+        }
+        run.machine?.let {
+            Text(
+                stringResource(R.string.machine_on, it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(8.dp)).clickable(onClick = onMachine),
+            )
         }
         run.replacedName?.let {
             Text(
@@ -549,8 +577,13 @@ private fun LoggedSetCorrection(
     onReps: (Int) -> Unit,
     onEdit: () -> Unit,
     onUndo: () -> Unit,
+    onOtherMachine: () -> Unit,
 ) {
     val index = run.logged.indexOf(set)
+    // A load far off the plan's on the usual machine is most likely another gym's machine.
+    val planLoad = run.planned.getOrNull(index)?.loadKg
+    val offMachine = run.machine == null && planLoad != null && planLoad > 0 && set.loadKg != null &&
+        (set.loadKg / planLoad).let { it >= OFF_MACHINE_RATIO || it <= 1 / OFF_MACHINE_RATIO }
     val plannedTop = run.planned.getOrNull(index)?.reps?.max ?: set.reps
     // Fixed when the set is logged: picking the top chip must not shift every chip under the thumb.
     val top = remember(set.id) { maxOf(plannedTop, set.reps) }
@@ -582,11 +615,20 @@ private fun LoggedSetCorrection(
                         label = "loggedReps",
                     ) { reps -> Text(reps.toString(), style = MaterialTheme.typography.titleSmall) }
                 }
-                Text(
-                    stringResource(R.string.logged_reps_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (offMachine) {
+                    Text(
+                        stringResource(R.string.machine_prompt),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(8.dp)).clickable(onClick = onOtherMachine),
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.logged_reps_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.action_edit) + " · " + setName(run, set)) }
             IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.action_delete_set)) }
@@ -613,4 +655,5 @@ private fun LoggedSetCorrection(
     }
 }
 
-
+/** Load ratio to the plan beyond which a logged set is likely on another machine. */
+private const val OFF_MACHINE_RATIO = 1.5

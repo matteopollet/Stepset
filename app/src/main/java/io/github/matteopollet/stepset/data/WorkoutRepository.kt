@@ -153,8 +153,8 @@ class WorkoutRepository(
             run.logged.mapIndexed { index, set ->
                 PerformedSetEntity(
                     workoutId = workoutId,
-                    exerciseName = run.name,
-                    exerciseKey = exerciseKey(run.name),
+                    exerciseName = run.historyName,
+                    exerciseKey = exerciseKey(run.historyName),
                     exerciseOrder = order,
                     setIndex = index,
                     reps = set.reps,

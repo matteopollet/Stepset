@@ -18,6 +18,7 @@ import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.addLoggedSet
 import io.github.matteopollet.stepset.domain.deleteSet
 import io.github.matteopollet.stepset.domain.editSet
+import io.github.matteopollet.stepset.domain.setMachine
 import io.github.matteopollet.stepset.format.WorkoutExport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,7 +59,7 @@ class WorkoutDetailViewModel(
         state.exercises.mapNotNull { run ->
             val best = run.logged.filter { it.type != SetType.Warmup }
                 .maxWithOrNull(compareBy({ it.loadKg ?: 0.0 }, { it.reps })) ?: return@mapNotNull null
-            val key = exerciseKey(run.name)
+            val key = exerciseKey(run.historyName)
             val earlier = sessionBests(sets.filter { it.exerciseKey == key && it.finishedAtMs < finished })
             outcomeOf(ExercisePoint(finished, best.loadKg, best.reps), earlier)?.let { run.id to it }
         }.toMap()
@@ -82,6 +83,17 @@ class WorkoutDetailViewModel(
         val state = workout.value ?: return
         viewModelScope.launch { workouts.saveFinished(workoutId, state.addLoggedSet(exerciseId, reps, loadKg)) }
     }
+
+    /** Files an exercise of this past workout under another machine; its sets move to that history. */
+    fun setMachine(exerciseId: Long, machine: String?) {
+        val state = workout.value ?: return
+        viewModelScope.launch { workouts.saveFinished(workoutId, state.setMachine(exerciseId, machine)) }
+    }
+
+    /** Every history name already lifted, machines included — the machine picker's choices. */
+    val historyNames: StateFlow<List<String>> = workouts.allWorkingSets
+        .map { sets -> sets.asReversed().map { it.exerciseName }.distinctBy(::exerciseKey) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun deleteSet(exerciseId: Long, setId: Long) {
         val state = workout.value ?: return

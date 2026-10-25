@@ -221,4 +221,23 @@ class WorkoutTransitionsTest {
         val state = start().finishExercise(incline).extendSession(extraSeconds = 600)
         assertEquals(listOf(4, 0, 4), state.exercises.map { it.targetSets })
     }
+
+    @Test
+    fun `another machine files the exercise apart and the same gym's machines follow`() {
+        val logged = start().completeSet(1_000)
+        val known = listOf("Incline press · Gerland", "Bench press · Part-Dieu")
+        val state = logged.setMachine(bench, " Gerland ", known)
+        assertEquals("Bench press · Gerland", state.exercise(bench)!!.historyName)
+        assertEquals(1, state.exercise(bench)!!.logged.size)
+        assertEquals("Incline press · Gerland", state.exercise(incline)!!.historyName)
+        assertEquals("Dips", state.exercise(dips)!!.historyName)
+        assertNull(state.setMachine(bench, null).exercise(bench)!!.machine)
+        assertNull(state.swapExercise(bench, "Dumbbell press").exercise(bench)!!.machine)
+    }
+
+    @Test
+    fun `known machines are read back from history names`() {
+        val names = listOf("Chest fly · Gerland", "chest fly · Part-Dieu", "Chest fly", "Chest fly machine · Gerland")
+        assertEquals(listOf("Gerland", "Part-Dieu"), machinesOf("Chest fly", names))
+    }
 }

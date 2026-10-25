@@ -153,6 +153,14 @@
     <string name="session_delete_body">La séance et ses exercices sont retirés du programme. L\'historique des entraînements passés est conservé.</string>
 
     <!-- Exercise dialogs -->
+    <string name="machine_title">Machine pour %1$s</string>
+    <string name="machine_body">Les charges ne se comparent que sur la même machine : chacune garde son historique, ses records et ses suggestions. Donne-lui le nom de la salle pour que tes autres machines là-bas suivent.</string>
+    <string name="machine_usual">Habituelle</string>
+    <string name="machine_name">Machine ou salle</string>
+    <string name="machine_other">Même exercice, autre machine</string>
+    <string name="machine_change">Changer de machine…</string>
+    <string name="machine_on">Machine : %1$s</string>
+    <string name="machine_prompt">Loin du plan. Autre machine ?</string>
     <string name="swap_title">Remplacer %1$s</string>
     <string name="add_exercise_title">Ajouter un exercice</string>
     <string name="exercise_name">Nom de l\'exercice</string>
@@ -228,7 +236,7 @@
         <item quantity="many">%1$d en progrès</item>
         <item quantity="other">%1$d en progrès</item>
     </plurals>
-    <string name="history_edit_hint">Touche une série pour la corriger.</string>
+    <string name="history_edit_hint">Touche une série pour la corriger, un exercice pour sa progression ou sa machine.</string>
     <string name="history_edit_set" tools:ignore="PluralsCandidate">Modifier la série %1$d</string>
     <string name="stats_reset_action">Recaler les records…</string>
     <string name="stats_reset_title">Recaler les records</string>

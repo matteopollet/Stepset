@@ -49,7 +49,8 @@ object WorkoutExport {
             volume = unit.fromKg(volumeKg).roundTo2(),
             exercises = exercises.map { run ->
                 WorkoutExerciseDocument(
-                    name = run.name,
+                    // The machine travels in the name, so a re-import lands in the same history.
+                    name = run.historyName,
                     replaced = run.replacedName,
                     skipped = true.takeIf { run.logged.isEmpty() },
                     rest = run.restSeconds,

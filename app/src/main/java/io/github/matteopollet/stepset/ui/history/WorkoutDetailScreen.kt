@@ -68,6 +68,7 @@ import io.github.matteopollet.stepset.ui.common.formatVolume
 import io.github.matteopollet.stepset.ui.common.setLabel
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import io.github.matteopollet.stepset.ui.session.DeleteSetDialog
+import io.github.matteopollet.stepset.ui.session.MachineDialog
 import io.github.matteopollet.stepset.ui.session.NumpadField
 import io.github.matteopollet.stepset.ui.session.NumpadRequest
 import io.github.matteopollet.stepset.ui.session.NumpadSheet
@@ -88,7 +89,9 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
-    var progressFor by remember { mutableStateOf<String?>(null) }
+    var progressFor by remember { mutableStateOf<ExerciseRun?>(null) }
+    var machineFor by remember { mutableStateOf<ExerciseRun?>(null) }
+    val historyNames by viewModel.historyNames.collectAsStateWithLifecycle()
     // A null set means a new set appended to the exercise.
     var editingSet by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet?>?>(null) }
     var deletingSet by remember { mutableStateOf<Pair<ExerciseRun, LoggedSet>?>(null) }
@@ -171,7 +174,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
             }
             itemsIndexed(performed, key = { _, run -> run.id }) { index, run ->
                 ListItem(
-                    onClick = { progressFor = run.name },
+                    onClick = { progressFor = run },
                     supportingContent = {
                         // Same cells as the session Overview: done sets filled, the add cell outlined like a pending one.
                         Row(
@@ -213,7 +216,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(run.name, modifier = Modifier.weight(1f, fill = false))
+                        Text(run.historyName, modifier = Modifier.weight(1f, fill = false))
                         outcomes[run.id]?.let { OutcomeBadge(it, unit, Modifier.padding(start = 8.dp)) }
                     }
                 }
@@ -221,13 +224,25 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit) {
         }
     }
 
-    progressFor?.let { name ->
+    progressFor?.let { run ->
+        val name = run.historyName
         val flow = remember(name) { viewModel.progress(name) }
         val points by flow.collectAsStateWithLifecycle(emptyList())
         ExerciseProgressSheet(
             name, points, unit,
             onDismiss = { progressFor = null },
             onResetBefore = { viewModel.resetExercise(name, it) },
+            onChangeMachine = { machineFor = run; progressFor = null },
+        )
+    }
+
+    machineFor?.let { run ->
+        MachineDialog(
+            exercise = run.name,
+            current = run.machine,
+            historyNames = historyNames,
+            onDismiss = { machineFor = null },
+            onConfirm = { machine -> viewModel.setMachine(run.id, machine); machineFor = null },
         )
     }
 

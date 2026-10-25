@@ -3,6 +3,9 @@ package io.github.matteopollet.stepset.ui.session
 import androidx.compose.foundation.layout.Arrangement
 import io.github.matteopollet.stepset.domain.exerciseKey
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.FilterChip
+import io.github.matteopollet.stepset.domain.MACHINE_SEPARATOR
+import io.github.matteopollet.stepset.domain.machinesOf
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,9 +56,15 @@ fun DeleteSetDialog(run: ExerciseRun, set: LoggedSet, unit: WeightUnit, onDismis
     )
 }
 
-/** Asks for the name of the exercise that replaces [currentName]. */
+/** Asks for the name of the exercise that replaces [currentName], or for another machine of the same one. */
 @Composable
-fun SwapExerciseDialog(currentName: String, suggestions: List<String>, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+fun SwapExerciseDialog(
+    currentName: String,
+    suggestions: List<String>,
+    onDismiss: () -> Unit,
+    onOtherMachine: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -73,6 +82,8 @@ fun SwapExerciseDialog(currentName: String, suggestions: List<String>, onDismiss
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 NameSuggestions(suggestions.filterNot { exerciseKey(it) == exerciseKey(currentName) }, name) { name = it }
+                // The same movement on another gym's machine is not a swap: its history stays its own.
+                TextButton(onClick = onOtherMachine) { Text(stringResource(R.string.machine_other)) }
             }
         },
         confirmButton = {
@@ -115,6 +126,56 @@ fun AddExerciseDialog(suggestions: List<String>, onDismiss: () -> Unit, onConfir
                 onClick = { onConfirm(name, sets.toIntOrNull() ?: 3, reps.toIntOrNull()?.let(::RepTarget)) },
                 enabled = name.isNotBlank(),
             ) { Text(stringResource(R.string.action_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/**
+ * Picks the machine an exercise runs on. Loads only compare on one machine, so each keeps
+ * its own history; naming it after the gym lets the other exercises of that gym follow.
+ * Chips offer the usual machine, this exercise's known ones, then other gyms already named.
+ */
+@Composable
+fun MachineDialog(exercise: String, current: String?, historyNames: List<String>, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
+    var machine by rememberSaveable { mutableStateOf(current.orEmpty()) }
+    val gyms = historyNames.filter { MACHINE_SEPARATOR in it }.map { it.substringAfterLast(MACHINE_SEPARATOR) }
+    val choices = (machinesOf(exercise, historyNames) + gyms).distinctBy(::exerciseKey).take(MAX_SUGGESTIONS)
+    val focus = remember { FocusRequester() }
+    // With no machine named yet there is nothing to pick: straight to typing.
+    LaunchedEffect(Unit) { if (choices.isEmpty()) focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.machine_title, exercise)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.machine_body), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = machine.isBlank(),
+                        onClick = { machine = "" },
+                        label = { Text(stringResource(R.string.machine_usual)) },
+                    )
+                    choices.forEach { choice ->
+                        FilterChip(
+                            selected = exerciseKey(machine) == exerciseKey(choice),
+                            onClick = { machine = choice },
+                            label = { Text(choice) },
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = machine,
+                    onValueChange = { machine = it },
+                    label = { Text(stringResource(R.string.machine_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(machine.trim().ifEmpty { null }) }) { Text(stringResource(R.string.action_confirm)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
