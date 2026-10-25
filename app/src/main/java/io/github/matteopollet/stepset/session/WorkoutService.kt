@@ -89,7 +89,7 @@ class WorkoutService : LifecycleService() {
 
     private fun buildNotification(state: WorkoutState?): Notification {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
