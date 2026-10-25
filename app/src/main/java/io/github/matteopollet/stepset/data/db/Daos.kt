@@ -109,17 +109,17 @@ interface WorkoutDao {
         insertSets(sets.map { it.copy(workoutId = workoutId) })
     }
 
-    /** Sets of the most recent finished workout that included this exercise. */
+    /** Sets of the most recent workout finished by [beforeMs] that included this exercise. */
     @Query(
         """
         SELECT * FROM performed_sets WHERE exerciseKey = :key AND workoutId = (
             SELECT s.workoutId FROM performed_sets s JOIN workouts w ON w.id = s.workoutId
-            WHERE s.exerciseKey = :key AND w.finishedAtMs IS NOT NULL
+            WHERE s.exerciseKey = :key AND w.finishedAtMs IS NOT NULL AND w.finishedAtMs <= :beforeMs
             ORDER BY w.finishedAtMs DESC LIMIT 1
         ) ORDER BY setIndex
         """,
     )
-    suspend fun lastSetsFor(key: String): List<PerformedSetEntity>
+    suspend fun lastSetsFor(key: String, beforeMs: Long = Long.MAX_VALUE): List<PerformedSetEntity>
 
     /** Every working set of one exercise across finished workouts, oldest first. */
     @Query(

@@ -1,5 +1,6 @@
 package io.github.matteopollet.stepset.format
 
+import io.github.matteopollet.stepset.domain.MACHINE_SEPARATOR
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.ExerciseStatus
 import io.github.matteopollet.stepset.domain.LoggedSet
@@ -78,7 +79,9 @@ object WorkoutImport {
             }
             ExerciseRun(
                 id = ++nextId,
-                name = exercise.name.trim(),
+                // An export carries the machine in the name: split it back so it can be changed again.
+                name = exercise.name.substringBeforeLast(MACHINE_SEPARATOR).trim(),
+                machine = exercise.name.substringAfterLast(MACHINE_SEPARATOR, "").trim().ifEmpty { null },
                 planned = exercise.planned?.map { it.toPlan(unit) } ?: emptyList(),
                 targetSets = exercise.planned?.size ?: logged.size,
                 logged = logged,

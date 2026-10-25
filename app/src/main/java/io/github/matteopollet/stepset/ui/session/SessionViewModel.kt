@@ -59,9 +59,9 @@ class SessionViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val lastTime = controller.active
-        .map { it?.state?.current?.historyName }
+        .map { it?.state?.current?.let { run -> run.historyName to run.name.takeIf { run.machine != null } } }
         .distinctUntilChanged()
-        .mapLatest { name -> name?.let { workouts.lastPerformance(it) } }
+        .mapLatest { names -> names?.let { (history, usual) -> workouts.lastPerformance(history, usual) } }
 
     val ui: StateFlow<SessionUi> = combine(
         controller.active,
@@ -85,7 +85,7 @@ class SessionViewModel(
                     return@collect
                 }
                 val past = last!!.sets.filter { it.type != SetType.Warmup.name }.map { PastSet(it.reps, it.loadKg) }
-                suggestNext(plan.reps, past, prefs.unit, run.loadStepKg, run.repCap)?.let { s ->
+                suggestNext(plan.reps, past, prefs.unit, run.loadStepKg, run.repCap, last.carriedGain)?.let { s ->
                     controller.update { updateDraft(reps = s.reps, loadKg = s.loadKg, clearLoad = s.loadKg == null) }
                 }
             }

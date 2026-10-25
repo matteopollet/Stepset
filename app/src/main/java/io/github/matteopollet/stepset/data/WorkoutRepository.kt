@@ -9,6 +9,9 @@ import io.github.matteopollet.stepset.data.db.WorkoutEntity
 import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.WorkoutState
 import io.github.matteopollet.stepset.domain.exerciseKey
+import io.github.matteopollet.stepset.domain.PastSet
+import io.github.matteopollet.stepset.domain.SetType
+import io.github.matteopollet.stepset.domain.carriedGain
 import io.github.matteopollet.stepset.domain.finish
 import io.github.matteopollet.stepset.domain.startWorkout
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +20,8 @@ import kotlinx.serialization.json.Json
 
 data class ActiveWorkout(val id: Long, val programId: Long?, val state: WorkoutState)
 
-data class LastPerformance(val exerciseKey: String, val sets: List<PerformedSetEntity>)
+/** The last sets on one exercise (and machine), with the strength gained since on the usual machine. */
+data class LastPerformance(val exerciseKey: String, val sets: List<PerformedSetEntity>, val carriedGain: Double = 0.0)
 
 /** Which finished workouts an export covers. */
 sealed interface HistoryFilter {
@@ -132,10 +136,22 @@ class WorkoutRepository(
         return imported
     }
 
-    suspend fun lastPerformance(exerciseName: String): LastPerformance? {
-        val key = exerciseKey(exerciseName)
-        return dao.lastSetsFor(key).takeIf { it.isNotEmpty() }?.let { LastPerformance(key, it) }
+    /**
+     * The last sets under [historyName]. When it is another machine of [usualName], also the
+     * strength gained on the usual machine since that visit — see [carriedGain].
+     */
+    suspend fun lastPerformance(historyName: String, usualName: String? = null): LastPerformance? {
+        val key = exerciseKey(historyName)
+        val sets = dao.lastSetsFor(key).takeIf { it.isNotEmpty() } ?: return null
+        val gain = usualName?.let { usual ->
+            val visitMs = sets.maxOf { it.completedAtMs }
+            carriedGain(dao.lastSetsFor(exerciseKey(usual), visitMs).firstWorking(), dao.lastSetsFor(exerciseKey(usual)).firstWorking())
+        } ?: 0.0
+        return LastPerformance(key, sets, gain)
     }
+
+    private fun List<PerformedSetEntity>.firstWorking(): PastSet? =
+        firstOrNull { it.type != SetType.Warmup.name }?.let { PastSet(it.reps, it.loadKg) }
 
     /** The best real set of each workout for one exercise — one set's load and reps, never two sets mixed. */
     fun progress(exerciseName: String): Flow<List<ExerciseBest>> = dao.observeWorkingSets(exerciseKey(exerciseName))

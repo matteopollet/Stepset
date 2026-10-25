@@ -84,6 +84,7 @@
     <string name="session_load_unknown">Set load</string>
     <string name="session_last_time">Last time · %1$s</string>
     <string name="session_progression">Progress · %1$s</string>
+    <string name="session_carried">Progress · %1$s, the %2$d%% gained on your usual machine</string>
     <string name="session_deload">Ease off · %1$s</string>
     <string name="session_repeat">Same target as last time</string>
     <string name="terms_title">What this means</string>

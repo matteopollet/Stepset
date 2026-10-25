@@ -152,7 +152,7 @@ private fun TargetView(
     ) {
         last.sets.filter { it.type != SetType.Warmup.name }
             .map { PastSet(it.reps, it.loadKg) }
-            .let { suggestNext(plan.reps, it, unit, run.loadStepKg, run.repCap) }
+            .let { suggestNext(plan.reps, it, unit, run.loadStepKg, run.repCap, last.carriedGain) }
     } else {
         null
     }
@@ -251,6 +251,12 @@ private fun progressionLabel(next: Progression, last: PastSet, unit: WeightUnit)
     val loadDelta = (next.loadKg ?: 0.0) - (last.loadKg ?: 0.0)
     val repsDelta = next.reps - last.reps
     return when {
+        // Say where a jump bigger than the usual step comes from.
+        next.carriedGain > 0 -> stringResource(
+            R.string.session_carried,
+            "+" + loadWithUnit(loadDelta, unit),
+            (next.carriedGain * 100).roundToInt().coerceAtLeast(1),
+        )
         loadDelta > 0.01 -> stringResource(R.string.session_progression, "+" + loadWithUnit(loadDelta, unit))
         loadDelta < -0.01 -> stringResource(R.string.session_deload, "−" + loadWithUnit(-loadDelta, unit))
         repsDelta > 0 -> stringResource(R.string.session_progression, pluralStringResource(R.plurals.stats_reps_up, repsDelta, repsDelta))

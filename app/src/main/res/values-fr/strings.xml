@@ -86,6 +86,7 @@
     <string name="session_load_unknown">Charge ?</string>
     <string name="session_last_time">La dernière fois · %1$s</string>
     <string name="session_progression">Progression · %1$s</string>
+    <string name="session_carried">Progression · %1$s, les %2$d %% gagnés sur ta machine habituelle</string>
     <string name="session_deload">Allège · %1$s</string>
     <string name="session_repeat">Même objectif que la dernière fois</string>
     <string name="terms_title">Ce que ça veut dire</string>

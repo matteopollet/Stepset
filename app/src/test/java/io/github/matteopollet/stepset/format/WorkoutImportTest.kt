@@ -9,6 +9,7 @@ import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.completeSet
 import io.github.matteopollet.stepset.domain.finish
+import io.github.matteopollet.stepset.domain.setMachine
 import io.github.matteopollet.stepset.domain.startWorkout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -117,5 +118,14 @@ class WorkoutImportTest {
                 """{"format":"stepset.history","version":1,"unit":"kg","workouts":[{"name":"x","exercises":[]}]}""",
             ) is HistoryResult.Failure,
         )
+    }
+
+    @Test
+    fun `a machine survives the export round trip`() {
+        var state = startWorkout("PPL", push, defaultRestSeconds = 90, nowMs = 1_000_000).setMachine(1, "Gerland")
+        state = state.completeSet(1_001_000).finish(1_060_000)
+        val bench = (WorkoutImport.decode(WorkoutExport.exportJson(state, WeightUnit.Kg)) as HistoryResult.Success).workouts[0].exercises[0]
+        assertEquals("Bench press", bench.name)
+        assertEquals("Gerland", bench.machine)
     }
 }

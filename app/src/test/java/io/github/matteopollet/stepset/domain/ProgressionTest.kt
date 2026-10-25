@@ -159,4 +159,29 @@ class ProgressionTest {
     fun `no history means no suggestion`() {
         assertNull(suggestNext(range, emptyList(), WeightUnit.Kg))
     }
+
+    @Test
+    fun `strength gained on the usual machine carries over in whole steps from the range floor`() {
+        // 86 × 10 weeks ago here; +6 % since on the usual machine calls for about 91.2 kg × 10.
+        val s = suggestNext(range, last(10, 10, kg = 86.0), WeightUnit.Kg, loadStepKg = 2.5, carriedGain = 0.06)!!
+        assertEquals(10, s.reps)
+        assertEquals(91.0, s.loadKg!!, 0.001)
+        assertEquals(0.06, s.carriedGain, 0.0)
+    }
+
+    @Test
+    fun `a carried gain under one step keeps the plain double progression`() {
+        val s = suggestNext(range, last(10, 10, kg = 86.0), WeightUnit.Kg, loadStepKg = 2.5, carriedGain = 0.01)!!
+        assertEquals(Progression(11, 86.0), s)
+        val fixed = suggestNext(range, last(10, 10, kg = 86.0), WeightUnit.Kg, loadStepKg = 0.0, carriedGain = 0.06)!!
+        assertEquals(Progression(11, 86.0), fixed)
+    }
+
+    @Test
+    fun `only gains carry over, capped`() {
+        assertEquals(0.0655, carriedGain(PastSet(13, 27.5), PastSet(12, 30.0)), 0.001)
+        assertEquals(0.0, carriedGain(PastSet(12, 30.0), PastSet(13, 27.5)), 0.0)
+        assertEquals(MAX_CARRIED_GAIN, carriedGain(PastSet(10, 20.0), PastSet(10, 40.0)), 0.0)
+        assertEquals(0.0, carriedGain(null, PastSet(10, 40.0)), 0.0)
+    }
 }
