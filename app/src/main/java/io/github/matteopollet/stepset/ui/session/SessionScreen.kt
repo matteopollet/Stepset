@@ -94,6 +94,7 @@ import io.github.matteopollet.stepset.domain.addSet
 import io.github.matteopollet.stepset.domain.adjustRest
 import io.github.matteopollet.stepset.domain.deleteSet
 import io.github.matteopollet.stepset.domain.editSet
+import io.github.matteopollet.stepset.domain.extendSession
 import io.github.matteopollet.stepset.domain.finishExercise
 import io.github.matteopollet.stepset.domain.selectExercise
 import io.github.matteopollet.stepset.domain.skipRest
@@ -342,6 +343,7 @@ fun SessionScreen(
             onFinishExercise = { id -> viewModel.update { finishExercise(id) }; sheet = null },
             onSwap = { sheet = SessionSheet.Swap },
             onAddExercise = { sheet = SessionSheet.AddExercise },
+            onExtend = { viewModel.update { extendSession(EXTEND_SECONDS) } },
         )
         SessionSheet.Swap -> state.current?.let { run ->
             SwapExerciseDialog(

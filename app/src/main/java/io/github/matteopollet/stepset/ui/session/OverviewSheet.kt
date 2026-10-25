@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.ButtonDefaults
@@ -45,6 +46,7 @@ import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.ExerciseStatus
 import io.github.matteopollet.stepset.domain.WeightUnit
 import io.github.matteopollet.stepset.domain.WorkoutState
+import io.github.matteopollet.stepset.domain.extendSession
 import io.github.matteopollet.stepset.ui.common.CreateRow
 import io.github.matteopollet.stepset.ui.common.formatLoad
 import io.github.matteopollet.stepset.ui.common.rememberExpandedSheetState
@@ -69,6 +71,7 @@ fun OverviewSheet(
     onFinishExercise: (Long) -> Unit,
     onSwap: () -> Unit,
     onAddExercise: () -> Unit,
+    onExtend: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
         LazyColumn(
@@ -101,6 +104,17 @@ fun OverviewSheet(
             }
             item {
                 CreateRow(Icons.Rounded.Add, stringResource(R.string.next_add_exercise), Modifier.padding(top = 4.dp), onClick = onAddExercise)
+            }
+            // Offered only on request, never pushed: hidden once no exercise can take another set.
+            if (state.extendSession(EXTEND_SECONDS) != state) {
+                item {
+                    CreateRow(
+                        Icons.Rounded.MoreTime,
+                        stringResource(R.string.overview_extend),
+                        body = stringResource(R.string.overview_extend_body, EXTEND_SECONDS / 60),
+                        onClick = onExtend,
+                    )
+                }
             }
             item { Spacer(Modifier.height(16.dp)) }
         }
@@ -187,6 +201,8 @@ private fun OverviewRow(
         }
     }
 }
+
+const val EXTEND_SECONDS = 10 * 60
 
 /** A short label on screen, the full action for screen readers. */
 @Composable

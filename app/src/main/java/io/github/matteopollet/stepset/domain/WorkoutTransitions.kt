@@ -177,6 +177,29 @@ fun WorkoutState.addExercise(name: String, sets: Int, reps: RepTarget?, restSeco
     return copy(exercises = list, lastId = run.id, currentId = currentId ?: run.id)
 }
 
+/**
+ * Spends about [extraSeconds] of spare time on extra sets. The gain per set shrinks as sets
+ * add up (Schoenfeld 2017, Pelland 2024 dose-response), so each set goes to the pending
+ * exercise with the fewest sets, the program's order breaking ties; one that no longer fits
+ * the time left yields to a cheaper one. No exercise goes past [MAX_EXTENDED_SETS].
+ */
+fun WorkoutState.extendSession(extraSeconds: Int): WorkoutState {
+    var budget = extraSeconds
+    var runs = exercises
+    while (true) {
+        val pick = runs.withIndex()
+            .filter { (_, run) -> run.status == ExerciseStatus.Pending && run.targetSets < MAX_EXTENDED_SETS }
+            .sortedBy { (_, run) -> run.targetSets }
+            .firstOrNull { (_, run) -> run.restSeconds + SET_SECONDS <= budget } ?: break
+        budget -= pick.value.restSeconds + SET_SECONDS
+        runs = runs.toMutableList().apply { set(pick.index, pick.value.copy(targetSets = pick.value.targetSets + 1)) }
+    }
+    return copy(exercises = runs)
+}
+
+const val MAX_EXTENDED_SETS = 4
+private const val SET_SECONDS = 40
+
 fun WorkoutState.skipRest(): WorkoutState = copy(rest = null)
 
 fun WorkoutState.adjustRest(deltaSeconds: Int): WorkoutState =

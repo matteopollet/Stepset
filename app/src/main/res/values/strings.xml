@@ -131,6 +131,8 @@
     <string name="next_skip_exercise">Skip this exercise</string>
     <string name="next_swap">Swap exercise</string>
     <string name="next_add_exercise">Add an exercise</string>
+    <string name="overview_extend">More time today</string>
+    <string name="overview_extend_body">About %1$d more minutes, as extra sets where you have the fewest</string>
     <string name="next_skipped">Skipped</string>
 
     <!-- Finish sync sheet -->

@@ -208,4 +208,17 @@ class WorkoutTransitionsTest {
         assertEquals(120_000L, logged.finish(nowMs = 120_000).finishedAtMs)
         assertEquals(60_000 + FORGOTTEN_AFTER_MS, logged.finish(nowMs = 9 * 3_600_000L).finishedAtMs)
     }
+
+    @Test
+    fun `spare time goes to the exercises with the fewest sets, up to four`() {
+        val state = start().extendSession(extraSeconds = 600)
+        assertEquals(listOf(4, 4, 4), state.exercises.map { it.targetSets })
+    }
+
+    @Test
+    fun `extra sets stop when the time left fits no more and skip finished exercises`() {
+        assertEquals(listOf(4, 4, 3), start().extendSession(extraSeconds = 200).exercises.map { it.targetSets })
+        val state = start().finishExercise(incline).extendSession(extraSeconds = 600)
+        assertEquals(listOf(4, 0, 4), state.exercises.map { it.targetSets })
+    }
 }
