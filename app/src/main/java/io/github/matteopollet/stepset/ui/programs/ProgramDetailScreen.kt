@@ -62,6 +62,7 @@ import io.github.matteopollet.stepset.domain.ExercisePlan
 import io.github.matteopollet.stepset.ui.common.ExerciseInfoSheet
 import io.github.matteopollet.stepset.ui.common.SectionHeader
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
+import io.github.matteopollet.stepset.ui.common.alternationNote
 import io.github.matteopollet.stepset.ui.common.planSummary
 import io.github.matteopollet.stepset.ui.common.rememberSessionStarter
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
@@ -210,7 +211,7 @@ fun ProgramDetailScreen(programId: Long, onBack: () -> Unit, onStarted: () -> Un
                     ListItem(
                         supportingContent = {
                             Text(
-                                planSummary(exercise, unit) + (exercise.notes?.let { "\n$it" } ?: ""),
+                                planSummary(exercise, unit) + alternationNote(session, index) + (exercise.notes?.let { "\n$it" } ?: ""),
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                             )

@@ -42,9 +42,10 @@ fun WorkoutState.deviationFrom(plan: SessionPlan): SessionDiff? {
  */
 fun WorkoutState.performedSession(plan: SessionPlan): SessionPlan {
     val planByKey = plan.exercises.associateBy { exerciseKey(it.name) }
+    val runs = performedRuns
     return SessionPlan(
         name = sessionName,
-        exercises = performedRuns.map { run ->
+        exercises = runs.mapIndexed { index, run ->
             val source = if (run.replacedName == null) planByKey[exerciseKey(run.name)] else null
             ExercisePlan(
                 name = run.name,
@@ -56,6 +57,7 @@ fun WorkoutState.performedSession(plan: SessionPlan): SessionPlan {
                 instructions = run.instructions,
                 loadStepKg = run.loadStepKg,
                 repCap = run.repCap,
+                alternateWithNext = run.pairedWith != null && run.pairedWith == runs.getOrNull(index + 1)?.id,
             )
         },
     )

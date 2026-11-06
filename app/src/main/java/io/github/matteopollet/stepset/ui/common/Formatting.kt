@@ -9,6 +9,7 @@ import io.github.matteopollet.stepset.domain.LoggedSet
 import io.github.matteopollet.stepset.domain.ExerciseRun
 import io.github.matteopollet.stepset.domain.ExercisePlan
 import io.github.matteopollet.stepset.domain.RepTarget
+import io.github.matteopollet.stepset.domain.SessionPlan
 import io.github.matteopollet.stepset.domain.SetPlan
 import io.github.matteopollet.stepset.domain.SetType
 import io.github.matteopollet.stepset.domain.WeightUnit
@@ -58,6 +59,19 @@ fun setTypeLabel(type: SetType): String? = when (type) {
     SetType.Warmup -> stringResource(R.string.set_type_warmup)
     SetType.Drop -> stringResource(R.string.set_type_drop)
     SetType.Failure -> stringResource(R.string.set_type_failure)
+}
+
+/** A new line naming the exercise this one alternates with in [session], or nothing. */
+@Composable
+@ReadOnlyComposable
+fun alternationNote(session: SessionPlan, index: Int): String {
+    val exercises = session.exercises
+    val partner = when {
+        exercises[index].alternateWithNext -> exercises.getOrNull(index + 1)
+        index > 0 && exercises[index - 1].alternateWithNext -> exercises[index - 1]
+        else -> null
+    }
+    return partner?.let { "\n" + stringResource(R.string.alternates_with, it.name) } ?: ""
 }
 
 /** Compact plan summary such as "4 × 8–10 · 80 kg · RIR 2". */

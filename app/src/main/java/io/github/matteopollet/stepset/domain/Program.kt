@@ -30,6 +30,8 @@ data class ExercisePlan(
     val loadStepKg: Double? = null,
     /** Reps to reach on every set before the load bumps; defaults to the rep range top. */
     val repCap: Int? = null,
+    /** Alternates set by set with the exercise right after it (a superset). */
+    val alternateWithNext: Boolean = false,
 )
 
 @Serializable

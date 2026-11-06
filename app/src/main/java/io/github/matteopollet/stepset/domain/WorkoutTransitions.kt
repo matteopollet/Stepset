@@ -24,13 +24,15 @@ fun startWorkout(
             repCap = plan.repCap,
         )
     }
-    return WorkoutState(
+    val state = WorkoutState(
         programName = programName,
         sessionName = session.name,
         startedAtMs = nowMs,
         exercises = exercises,
         currentId = exercises.firstOrNull()?.id,
     )
+    return session.exercises.indices.filter { session.exercises[it].alternateWithNext && it + 1 < exercises.size }
+        .fold(state) { acc, i -> acc.pairExercises(exercises[i].id, exercises[i + 1].id) }
 }
 
 /** Logs the current draft of the current exercise and starts the rest timer; a superset moves to its partner. */

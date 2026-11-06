@@ -104,6 +104,15 @@ class WorkoutTransitionsTest {
     }
 
     @Test
+    fun `a session plan can start with two exercises alternating`() {
+        val plan = push.copy(exercises = push.exercises.mapIndexed { i, e -> e.copy(alternateWithNext = i == 1) })
+        val state = startWorkout("PPL", plan, defaultRestSeconds = 90, nowMs = 0)
+        assertEquals(dips, state.exercise(incline)!!.pairedWith)
+        assertEquals(incline, state.exercise(dips)!!.pairedWith)
+        assertNull(state.exercise(bench)!!.pairedWith)
+    }
+
+    @Test
     fun `pairing again ends the previous superset`() {
         val state = start().pairExercises(bench, incline).pairExercises(incline, dips)
         assertNull(state.exercise(bench)!!.pairedWith)

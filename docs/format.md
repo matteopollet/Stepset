@@ -80,6 +80,7 @@ A small, portable JSON format for strength-training programs. Stepset imports it
 | `instructions` | string or array of strings | no | How to perform the exercise: a few short cues, one per line. An array joins into lines. |
 | `loadStep` | number | no | Load increment for progression suggestions, in `unit`. Pick it per exercise — big lifts around `2.5` kg, small isolations `1`–`1.25` kg, `0` to keep progressing through reps only (e.g. bodyweight). Defaults to `2.5` kg / `5` lb. |
 | `repCap` | integer | no | Reps to reach on every working set before the suggested load increases. Defaults to the top of the `reps` range; set it higher to keep an exercise progressing through reps longer (e.g. `15`–`20` on isolation work). |
+| `alternateWithNext` | boolean | no | `true` alternates this exercise set by set with the next one (a superset), resting after each set. Ignored on the last exercise. |
 
 ### Set
 

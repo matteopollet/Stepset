@@ -138,6 +138,7 @@ object ProgramCodec {
             instructions = parseInstructions(instructions),
             loadStepKg = loadStep?.let { unit.toKg(it).coerceAtLeast(0.0) },
             repCap = (repCap as? JsonPrimitive)?.let { it.intOrNull ?: it.content.trim().toIntOrNull() },
+            alternateWithNext = alternateWithNext == true,
         )
     }
 
@@ -230,6 +231,7 @@ object ProgramCodec {
                 instructions = instructions?.let(::JsonPrimitive),
                 loadStep = loadStepKg?.let { unit.fromKg(it).roundTo2() },
                 repCap = repCap?.let(::JsonPrimitive),
+                alternateWithNext = alternateWithNext.takeIf { it },
             )
         } else {
             ExerciseDocument(
@@ -240,6 +242,7 @@ object ProgramCodec {
                 instructions = instructions?.let(::JsonPrimitive),
                 loadStep = loadStepKg?.let { unit.fromKg(it).roundTo2() },
                 repCap = repCap?.let(::JsonPrimitive),
+                alternateWithNext = alternateWithNext.takeIf { it },
             )
         }
     }

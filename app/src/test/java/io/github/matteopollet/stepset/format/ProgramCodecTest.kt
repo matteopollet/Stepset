@@ -181,7 +181,7 @@ class ProgramCodecTest {
             """
             {"name": "PPL", "sessions": [
               {"name": "Push", "exercises": [
-                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause", "instructions": ["Tuck blades", "Bar to chest"], "loadStep": 1.25, "repCap": 12},
+                {"name": "Bench", "sets": 4, "reps": "8-10", "load": 80, "rir": 2, "rest": "2min", "notes": "Pause", "instructions": ["Tuck blades", "Bar to chest"], "loadStep": 1.25, "repCap": 12, "alternateWithNext": true},
                 {"name": "Dips", "sets": [{"reps": 12}, {"reps": "10+", "type": "drop"}]}
               ]},
               {"name": "Pull", "exercises": [{"name": "Row", "sets": 3, "reps": 10, "load": 60}]}

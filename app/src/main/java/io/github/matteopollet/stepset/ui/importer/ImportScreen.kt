@@ -70,6 +70,7 @@ import io.github.matteopollet.stepset.format.DecodeError
 import io.github.matteopollet.stepset.format.ExamplePrograms
 import io.github.matteopollet.stepset.ui.common.CreateRow
 import io.github.matteopollet.stepset.ui.common.StepsetScaffold
+import io.github.matteopollet.stepset.ui.common.alternationNote
 import io.github.matteopollet.stepset.ui.common.planSummary
 import io.github.matteopollet.stepset.ui.common.stepsetViewModel
 import kotlinx.coroutines.launch
@@ -292,7 +293,7 @@ private fun ReviewStep(
                 itemsIndexed(session.exercises, key = { i, _ -> "ex-$sessionIndex-$i" }) { index, exercise ->
                     ListItem(
                         onClick = { editingExercise = sessionIndex to index },
-                        supportingContent = { Text(planSummary(exercise, unit)) },
+                        supportingContent = { Text(planSummary(exercise, unit) + alternationNote(session, index)) },
                         shapes = ListItemDefaults.segmentedShapes(index, session.exercises.size + 1),
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     ) { Text(exercise.name) }
@@ -331,6 +332,7 @@ private fun ReviewStep(
             exercise = exercise,
             unit = unit,
             suggestions = knownExercises,
+            canAlternate = exerciseIndex + 1 < program.sessions[sessionIndex].exercises.size,
             onDismiss = { editingExercise = null },
             onSave = { viewModel.updateExercise(sessionIndex, exerciseIndex, it); editingExercise = null },
             onRemove = { viewModel.updateExercise(sessionIndex, exerciseIndex, null); editingExercise = null },

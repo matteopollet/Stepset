@@ -37,6 +37,12 @@ class SessionSyncTest {
     }
 
     @Test
+    fun `a superset stays one when the plan is updated`() {
+        val performed = start().pairExercises(1, 2).logSet(1).logSet(2).logSet(3).performedSession(push)
+        assertEquals(listOf(true, false, false), performed.exercises.map { it.alternateWithNext })
+    }
+
+    @Test
     fun `leaving before the last exercises is not a change of plan`() {
         assertNull(start().logSet(1).deviationFrom(push))
         assertEquals(push.exercises.map { it.name }, start().logSet(1).performedSession(push).exercises.map { it.name })

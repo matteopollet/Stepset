@@ -136,6 +136,8 @@
     <string name="overview_pair_body">One set each, resting in between</string>
     <string name="overview_unpair">Stop alternating</string>
     <string name="overview_paired">Alternating</string>
+    <string name="alternate_with_next">Alternate with the next exercise</string>
+    <string name="alternates_with">Alternates with %1$s</string>
     <string name="overview_extend">More time today</string>
     <string name="overview_extend_body">About %1$d more minutes, as extra sets where you have the fewest</string>
     <string name="next_skipped">Skipped</string>
@@ -220,7 +222,7 @@
     <string name="replace_program_body">A program with this name already exists. Update it with this content, or save this as a new program?</string>
     <string name="action_update">Update</string>
     <string name="action_save_new">Save as new</string>
-    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convert the training program below (or create one from my goals) into JSON using exactly this format. Answer with the JSON only.\n\nRules:\n- "unit" is "kg" or "lb".\n- "sets" is either a number of identical sets, or a list of set objects when sets differ.\n- "reps" is a number, a range like "8-10", or "AMRAP".\n- "rest" is in seconds. "rir" and "rpe" are optional.\n- A set "type" can be "warmup", "drop" or "failure".\n- "instructions" describes how to perform the exercise: 2 to 4 short cues, one per line. Include it for every exercise.\n- "loadStep" (optional) is the weight increment used to suggest progression, in "unit". It depends on the exercise: about 2.5 for big barbell lifts, 1 to 1.25 for isolation or shoulder work, 0 for bodyweight exercises (progression then uses reps). Do not use 2.5 everywhere.\n- "repCap" (optional) is the rep count to reach on every set before the suggested load increases; it defaults to the top of the "reps" range. Set it higher to push reps longer before adding weight — e.g. 15 to 20 on isolation work where a small load jump is proportionally big.\n- Keep exercise names short and clear.\n\nExample:\n%1$s\n\nMy program or goals:\n</string>
+    <string name="ai_prompt_text" tools:ignore="TypographyDashes">Convert the training program below (or create one from my goals) into JSON using exactly this format. Answer with the JSON only.\n\nRules:\n- "unit" is "kg" or "lb".\n- "sets" is either a number of identical sets, or a list of set objects when sets differ.\n- "reps" is a number, a range like "8-10", or "AMRAP".\n- "rest" is in seconds. "rir" and "rpe" are optional.\n- A set "type" can be "warmup", "drop" or "failure".\n- "instructions" describes how to perform the exercise: 2 to 4 short cues, one per line. Include it for every exercise.\n- "loadStep" (optional) is the weight increment used to suggest progression, in "unit". It depends on the exercise: about 2.5 for big barbell lifts, 1 to 1.25 for isolation or shoulder work, 0 for bodyweight exercises (progression then uses reps). Do not use 2.5 everywhere.\n- "repCap" (optional) is the rep count to reach on every set before the suggested load increases; it defaults to the top of the "reps" range. Set it higher to push reps longer before adding weight — e.g. 15 to 20 on isolation work where a small load jump is proportionally big.\n- "alternateWithNext" (optional) set to true alternates the exercise set by set with the next one (a superset).\n- Keep exercise names short and clear.\n\nExample:\n%1$s\n\nMy program or goals:\n</string>
 
     <!-- History -->
     <string name="history_empty_title">No workouts yet</string>
