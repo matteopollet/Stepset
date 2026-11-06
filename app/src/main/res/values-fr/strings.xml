@@ -134,6 +134,10 @@
     <string name="next_skip_exercise">Passer cet exercice</string>
     <string name="next_swap">Remplacer l\'exercice</string>
     <string name="next_add_exercise">Ajouter un exercice</string>
+    <string name="overview_pair">Alterner avec %1$s</string>
+    <string name="overview_pair_body">Une série chacun, avec le repos entre les deux</string>
+    <string name="overview_unpair">Arrêter l\'alternance</string>
+    <string name="overview_paired">En alternance</string>
     <string name="overview_extend">Plus de temps aujourd\'hui</string>
     <string name="overview_extend_body">Environ %1$d min de plus, en séries ajoutées là où tu en as le moins</string>
     <string name="next_skipped">Passé</string>

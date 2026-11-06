@@ -97,10 +97,12 @@ import io.github.matteopollet.stepset.domain.deleteSet
 import io.github.matteopollet.stepset.domain.editSet
 import io.github.matteopollet.stepset.domain.extendSession
 import io.github.matteopollet.stepset.domain.finishExercise
+import io.github.matteopollet.stepset.domain.pairExercises
 import io.github.matteopollet.stepset.domain.selectExercise
 import io.github.matteopollet.stepset.domain.setMachine
 import io.github.matteopollet.stepset.domain.skipRest
 import io.github.matteopollet.stepset.domain.swapExercise
+import io.github.matteopollet.stepset.domain.unpairExercise
 import io.github.matteopollet.stepset.domain.updateDraft
 import io.github.matteopollet.stepset.session.WorkoutService
 import io.github.matteopollet.stepset.ui.common.ExerciseInfoSheet
@@ -352,6 +354,8 @@ fun SessionScreen(
             onSwap = { sheet = SessionSheet.Swap },
             onAddExercise = { sheet = SessionSheet.AddExercise },
             onExtend = { viewModel.update { extendSession(EXTEND_SECONDS) } },
+            onPair = { first, second -> viewModel.update { pairExercises(first, second) } },
+            onUnpair = { id -> viewModel.update { unpairExercise(id) } },
         )
         SessionSheet.Swap -> state.current?.let { run ->
             SwapExerciseDialog(

@@ -132,6 +132,10 @@
     <string name="next_skip_exercise">Skip this exercise</string>
     <string name="next_swap">Swap exercise</string>
     <string name="next_add_exercise">Add an exercise</string>
+    <string name="overview_pair">Alternate with %1$s</string>
+    <string name="overview_pair_body">One set each, resting in between</string>
+    <string name="overview_unpair">Stop alternating</string>
+    <string name="overview_paired">Alternating</string>
     <string name="overview_extend">More time today</string>
     <string name="overview_extend_body">About %1$d more minutes, as extra sets where you have the fewest</string>
     <string name="next_skipped">Skipped</string>

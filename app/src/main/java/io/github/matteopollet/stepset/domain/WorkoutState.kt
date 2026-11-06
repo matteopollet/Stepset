@@ -21,8 +21,10 @@ data class WorkoutState(
 ) {
     val current: ExerciseRun? get() = exercises.firstOrNull { it.id == currentId }
 
-    /** The exercise that follows the current one when it is done. */
-    val upNext: ExerciseRun? get() = exercises.firstOrNull { it.status == ExerciseStatus.Pending && it.id != currentId }
+    /** The exercise that follows the current one: its alternating partner, else the next pending one. */
+    val upNext: ExerciseRun?
+        get() = current?.pairedWith?.let(::exercise)?.takeIf { it.status == ExerciseStatus.Pending }
+            ?: exercises.firstOrNull { it.status == ExerciseStatus.Pending && it.id != currentId }
 
     val isComplete: Boolean get() = current == null && upNext == null
 
@@ -52,6 +54,8 @@ data class ExerciseRun(
     /** The machine it ran on when not the usual one (another gym's pec deck): see [historyName]. */
     val machine: String? = null,
     val status: ExerciseStatus = ExerciseStatus.Pending,
+    /** The exercise it alternates with set by set (a superset), sharing the rest between them. */
+    val pairedWith: Long? = null,
     val draft: SetDraft? = null,
 ) {
     /** The name history, stats and suggestions file this run under: loads only compare on one machine. */

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.MoreTime
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.ButtonDefaults
@@ -74,6 +75,8 @@ fun OverviewSheet(
     onSwap: () -> Unit,
     onAddExercise: () -> Unit,
     onExtend: () -> Unit,
+    onPair: (Long, Long) -> Unit,
+    onUnpair: (Long) -> Unit,
 ) {
     val sheetState = rememberExpandedSheetState()
     val scope = rememberCoroutineScope()
@@ -112,6 +115,22 @@ fun OverviewSheet(
             }
             item {
                 CreateRow(Icons.Rounded.Add, stringResource(R.string.next_add_exercise), Modifier.padding(top = 4.dp), onClick = { close(onAddExercise) })
+            }
+            val current = state.current
+            val partner = state.upNext
+            if (current != null && partner != null) {
+                item {
+                    if (current.pairedWith == partner.id) {
+                        CreateRow(Icons.Rounded.Repeat, stringResource(R.string.overview_unpair), onClick = { onUnpair(current.id) })
+                    } else {
+                        CreateRow(
+                            Icons.Rounded.Repeat,
+                            stringResource(R.string.overview_pair, partner.name),
+                            body = stringResource(R.string.overview_pair_body),
+                            onClick = { onPair(current.id, partner.id) },
+                        )
+                    }
+                }
             }
             // Offered only on request, never pushed: hidden once no exercise can take another set.
             if (state.extendSession(EXTEND_SECONDS) != state) {
@@ -160,6 +179,7 @@ private fun OverviewRow(
                 )
                 val status = when {
                     run.status == ExerciseStatus.Skipped -> stringResource(R.string.next_skipped)
+                    run.pairedWith != null -> stringResource(R.string.overview_paired)
                     isUpNext -> stringResource(R.string.session_up_next)
                     else -> null
                 }

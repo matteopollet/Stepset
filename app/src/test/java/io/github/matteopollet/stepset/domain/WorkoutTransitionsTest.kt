@@ -96,6 +96,22 @@ class WorkoutTransitionsTest {
     }
 
     @Test
+    fun `a superset alternates set by set, then the partner finishes alone`() {
+        var state = start().pairExercises(bench, incline)
+        val order = List(7) { state.currentId.also { _ -> state = state.completeSet(it.toLong()) } }
+        assertEquals(listOf(bench, incline, bench, incline, bench, incline, bench), order)
+        assertEquals(dips, state.currentId)
+    }
+
+    @Test
+    fun `pairing again ends the previous superset`() {
+        val state = start().pairExercises(bench, incline).pairExercises(incline, dips)
+        assertNull(state.exercise(bench)!!.pairedWith)
+        assertEquals(dips, state.exercise(incline)!!.pairedWith)
+        assertNull(state.unpairExercise(dips).exercise(incline)!!.pairedWith)
+    }
+
+    @Test
     fun `exercises can be done in any order`() {
         var state = start().selectExercise(dips)
         assertEquals(dips, state.currentId)

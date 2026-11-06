@@ -33,7 +33,7 @@ fun startWorkout(
     )
 }
 
-/** Logs the current draft of the current exercise and starts the rest timer. */
+/** Logs the current draft of the current exercise and starts the rest timer; a superset moves to its partner. */
 fun WorkoutState.completeSet(nowMs: Long): WorkoutState {
     val run = current ?: return this
     val draft = run.nextDraft
@@ -49,7 +49,12 @@ fun WorkoutState.completeSet(nowMs: Long): WorkoutState {
         if (it.remainingSets == 0) it.copy(status = ExerciseStatus.Done) else it
     }
     val next = replace(updated).copy(lastId = set.id)
-    val newCurrent = if (updated.status == ExerciseStatus.Done) next.upNext?.id else updated.id
+    val partner = updated.pairedWith?.let(next::exercise)?.takeIf { it.status == ExerciseStatus.Pending }
+    val newCurrent = when {
+        partner != null -> partner.id
+        updated.status == ExerciseStatus.Done -> next.upNext?.id
+        else -> updated.id
+    }
     val rest = if (newCurrent != null) Rest(updated.id, set.id, nowMs, updated.restSeconds) else null
     return next.copy(currentId = newCurrent, rest = rest)
 }
@@ -150,6 +155,15 @@ fun WorkoutState.selectExercise(exerciseId: Long): WorkoutState {
     }
     return next.copy(currentId = exerciseId)
 }
+
+/** Alternates two exercises set by set, ending any pairing either had. */
+fun WorkoutState.pairExercises(first: Long, second: Long): WorkoutState =
+    unpairExercise(first).unpairExercise(second)
+        .updateRun(first) { it.copy(pairedWith = second) }
+        .updateRun(second) { it.copy(pairedWith = first) }
+
+fun WorkoutState.unpairExercise(exerciseId: Long): WorkoutState =
+    copy(exercises = exercises.map { if (it.id == exerciseId || it.pairedWith == exerciseId) it.copy(pairedWith = null) else it })
 
 /** Replaces an exercise by another one (machine taken…). Planned loads and cues no longer apply. */
 fun WorkoutState.swapExercise(exerciseId: Long, newName: String): WorkoutState = updateRun(exerciseId) { run ->
