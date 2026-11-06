@@ -32,6 +32,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,6 +53,7 @@ import io.github.matteopollet.stepset.ui.common.formatLoad
 import io.github.matteopollet.stepset.ui.common.rememberExpandedSheetState
 import io.github.matteopollet.stepset.ui.common.repsLabel
 import io.github.matteopollet.stepset.ui.theme.Numerals
+import kotlinx.coroutines.launch
 
 /**
  * The whole workout, and the one place to change it. A fixed grid, one row per exercise and
@@ -73,7 +75,13 @@ fun OverviewSheet(
     onAddExercise: () -> Unit,
     onExtend: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
+    val sheetState = rememberExpandedSheetState()
+    val scope = rememberCoroutineScope()
+    // Leaving through an action slides the sheet away instead of cutting it off.
+    fun close(then: () -> Unit) {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         LazyColumn(
             Modifier.fillMaxWidth().navigationBarsPadding(),
             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -95,15 +103,15 @@ fun OverviewSheet(
                     isCurrent = run.id == state.currentId,
                     isUpNext = run.id == state.upNext?.id,
                     unit = unit,
-                    onClick = { onSelect(run.id) },
-                    onEditSet = { setId -> onEditSet(run.id, setId) },
-                    onAddSet = { onAddSet(run.id) },
-                    onFinish = { onFinishExercise(run.id) },
-                    onSwap = onSwap,
+                    onClick = { close { onSelect(run.id) } },
+                    onEditSet = { setId -> close { onEditSet(run.id, setId) } },
+                    onAddSet = { close { onAddSet(run.id) } },
+                    onFinish = { close { onFinishExercise(run.id) } },
+                    onSwap = { close(onSwap) },
                 )
             }
             item {
-                CreateRow(Icons.Rounded.Add, stringResource(R.string.next_add_exercise), Modifier.padding(top = 4.dp), onClick = onAddExercise)
+                CreateRow(Icons.Rounded.Add, stringResource(R.string.next_add_exercise), Modifier.padding(top = 4.dp), onClick = { close(onAddExercise) })
             }
             // Offered only on request, never pushed: hidden once no exercise can take another set.
             if (state.extendSession(EXTEND_SECONDS) != state) {
