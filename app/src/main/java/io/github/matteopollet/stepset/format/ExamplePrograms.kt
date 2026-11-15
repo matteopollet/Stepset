@@ -174,6 +174,7 @@ object ExamplePrograms {
                                 List(3) { SetPlan(RepTarget(6, 8), 80.0, rir = 2) },
                             restSeconds = 150,
                             loadStepKg = 2.5,
+                            alternateWithNext = true,
                         ),
                         ExercisePlan(
                             "Pull-up",
