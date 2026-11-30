@@ -2,47 +2,59 @@
 
 Run any strength program, one step at a time.
 
-Stepset is a native Android app that takes a training program from anywhere — ChatGPT, Claude, Gemini, a coach, a note — and turns it into a workout you can execute in the gym with one hand and a glance. It is a program runner, not a social fitness app: import, review, train, keep your history, export.
+Stepset is a native Android app that turns any training program — from ChatGPT, Claude, Gemini, a coach, or written by hand — into a workout you can run in the gym with one hand and a glance. Offline-first, no account, open formats.
+
+<p align="center">
+  <img src="docs/screenshots/programs.png" width="23%" alt="Programs screen" />
+  <img src="docs/screenshots/session.png" width="23%" alt="Active set screen" />
+  <img src="docs/screenshots/rest.png" width="23%" alt="Rest timer screen" />
+  <img src="docs/screenshots/stats.png" width="23%" alt="Stats screen" />
+</p>
+
+## Install
+
+Download the latest APK from [Releases](https://github.com/matteopollet/Stepset/releases/latest) (Android 10+).
 
 ## Why
 
-- **Import instead of retyping.** Stepset publishes an open [program format](docs/format.md) and gives you a ready-to-copy prompt, so any AI answers in a shape the app reads directly. Paste it, share it to the app, or open a file.
-- **The plan is a proposal.** Did 10 reps instead of 12? Stopped after three sets? Took the machine that was free? Every deviation is one tap: correct a set during rest, finish an exercise early, add a set, pick any exercise next, swap or add one, undo.
-- **Keep progressing.** Stepset compares each exercise to last time and proposes the next step — one more rep inside the rep range, or a small load bump once you topped it — as the default target on the first set ([details](docs/progression.md)).
-- **Built for the gym floor.** One full-screen step per set, a thumb-sized "Set done" button, a rest timer readable from the bench, and a lock-screen countdown with vibrations when the phone is in your pocket.
-- **Yours, offline.** No account, no server. Everything stays on the device and works without network. Programs export back to the same open format.
-- **At home on a Pixel.** Material 3 Expressive, dynamic color, dark theme, French and English, kg and lb.
+- **Import, write, or just start.** Use the open [program format](docs/format.md) and built-in AI prompt, build a program by hand, or start a free session and save it afterwards.
+- **The plan is a proposal.** Correct reps during rest, swap or reorder exercises, pair two into a superset, keep separate history per gym machine, add sets, or undo — everything is one tap.
+- **Keep progressing.** Double progression proposes the next rep or load bump on the first working set ([details](docs/progression.md)), and the Stats tab tracks weekly rhythm and lift trends.
+- **Built for the gym floor.** One full-screen step per set, a thumb-sized "Set done" button, and a rest countdown with vibrations, chime, and lock-screen timer.
+- **Yours, offline.** No account, no server. Export programs and history to JSON, or back up and restore everything in a single file.
+- **At home on a Pixel.** Material 3 Expressive, dynamic color, dark theme, English and French, kg and lb.
 
 ## Building
 
 Requirements: JDK 21 and the Android SDK (platform 37).
 
 ```sh
-./gradlew assembleDebug          # build the app
-./gradlew testDebugUnitTest      # unit tests (format codec, workout state machine)
+./gradlew assembleDebug          # debug APK in app/build/outputs/apk/debug/
+./gradlew assembleRelease        # release APK (signed if keystore.properties or env vars are set)
+./gradlew testDebugUnitTest      # unit tests
 ./gradlew lintDebug              # Android lint
 ```
 
-The debug APK lands in `app/build/outputs/apk/debug/`.
+Pushing a tag matching `v*` (for example `v0.1.0`) runs tests, lint, builds a signed release APK, and publishes a GitHub Release automatically.
 
 ## Project layout
 
 ```
 app/src/main/java/io/github/matteopollet/stepset/
-  domain/     Program model and the workout state machine (pure Kotlin, fully tested)
-  format/     The portable JSON format: forgiving decoder, canonical encoder
-  data/       Room database, repositories, settings (DataStore)
-  session/    Active workout controller and the foreground service (rest timer)
-  ui/         Jetpack Compose screens and the Material 3 Expressive theme
-docs/format.md   Program format specification
-docs/progression.md  How next-set suggestions are computed
-PRODUCT.md       Product intent and principles
-DESIGN.md        Design system: tokens, components, rules
+  domain/      Program model, progression, stats, and workout state machine (pure Kotlin)
+  format/      Portable JSON codecs for programs, workouts, history, and backups
+  data/        Room database, repositories, backup service, settings (DataStore)
+  session/     Active workout controller and foreground rest-timer service
+  ui/          Jetpack Compose screens and Material 3 Expressive theme
+docs/          Format specification, progression rules, screenshots
+tools/         Strive backup to Stepset history converter
+PRODUCT.md     Product intent and principles
+DESIGN.md      Design system: tokens, components, rules
 ```
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep the workout state machine pure and covered by tests, follow `DESIGN.md` for UI work, and add strings in both `values/` and `values-fr/`.
+Issues and pull requests are welcome. Keep the workout state machine pure and covered by tests, follow `DESIGN.md` for UI work, and add strings in both `values/` and `values-fr/`.
 
 ## License
 
