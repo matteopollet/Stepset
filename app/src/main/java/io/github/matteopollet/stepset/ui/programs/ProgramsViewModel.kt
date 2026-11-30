@@ -54,10 +54,10 @@ class ProgramsViewModel(
     ) { list, prefs, history, active ->
         val routineId = pickRoutine(
             prefs.routineProgramId,
-            list.orEmpty().associate { it.id to it.program.name },
+            list.associate { it.id to it.program.name },
             history.map { RecentProgram(it.programId, it.programName) },
         )
-        val routine = list?.firstOrNull { it.id == routineId }?.takeIf { active == null }
+        val routine = list.firstOrNull { it.id == routineId }?.takeIf { active == null }
         val next = routine?.let { stored ->
             // Where the pointer is: own workouts when they exist, any matching name otherwise
             // (covers imported history, which carries no program id).

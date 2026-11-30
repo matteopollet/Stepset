@@ -21,6 +21,7 @@ captures/
 keystore.properties
 
 # Design tooling (local only; PRODUCT.md and DESIGN.md are versioned)
+.claude/
 .impeccable/
 .opencode/
 .devin/
